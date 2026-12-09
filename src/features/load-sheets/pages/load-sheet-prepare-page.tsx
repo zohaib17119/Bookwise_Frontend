@@ -178,7 +178,7 @@ export function LoadSheetPreparePage() {
           <Button
             disabled={!preview || confirmMutation.isPending}
             isLoading={confirmMutation.isPending}
-            variant="default"
+            variant="primary"
             onClick={async () => {
               const sheet = await confirmMutation.mutateAsync(payload);
               navigate(`/app/company/${companyId}/load-sheets/${sheet.id}`);
