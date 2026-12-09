@@ -120,6 +120,7 @@ export function CompanyAppShell() {
           <SidebarNav
             collapsed={navCollapsed}
             companyId={companyId}
+            isDistributor={Boolean(company?.isDistributor)}
             onNavigate={collapseSidebar}
             permissions={permissions}
           />

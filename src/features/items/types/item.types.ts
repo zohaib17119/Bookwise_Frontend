@@ -33,6 +33,13 @@ export interface Item {
   trackQuantity: boolean;
   quantityOnHand?: string | null;
   reorderLevel?: string | null;
+  packagingLevels?: Array<{
+    id: string;
+    name: string;
+    sortOrder: number;
+    qtyInParent: string;
+  }>;
+  stockBreakdown?: string | null;
   isActive: boolean;
 }
 

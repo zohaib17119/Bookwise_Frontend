@@ -1,6 +1,6 @@
 import { apiClient } from "@/lib/api/client";
 
-export type InviteRole = "ADMIN" | "ACCOUNTANT" | "STAFF" | "VIEWER";
+export type InviteRole = "ADMIN" | "ACCOUNTANT" | "STAFF" | "VIEWER" | "BOOKER" | "SUPPLIER";
 
 export interface CompanyInvite {
   id: string;

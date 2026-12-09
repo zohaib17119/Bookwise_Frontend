@@ -66,3 +66,15 @@ export async function updateItem(companyId: string, itemId: string, payload: Ite
 export async function deleteItem(companyId: string, itemId: string) {
   await apiClient.delete(`/companies/${companyId}/items/${itemId}`);
 }
+
+export async function replaceItemPackaging(
+  companyId: string,
+  itemId: string,
+  levels: Array<{ name: string; sortOrder: number; qtyInParent: string }>,
+) {
+  const { data } = await apiClient.put<Item>(
+    `/companies/${companyId}/items/${itemId}/packaging`,
+    { levels },
+  );
+  return data;
+}

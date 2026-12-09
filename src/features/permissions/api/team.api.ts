@@ -1,6 +1,13 @@
 import { apiClient } from "@/lib/api/client";
 
-export type CompanyMemberRole = "OWNER" | "ADMIN" | "ACCOUNTANT" | "STAFF" | "VIEWER";
+export type CompanyMemberRole =
+  | "OWNER"
+  | "ADMIN"
+  | "ACCOUNTANT"
+  | "STAFF"
+  | "VIEWER"
+  | "BOOKER"
+  | "SUPPLIER";
 export type CompanyMemberStatus = "ACTIVE" | "INVITED" | "SUSPENDED" | "REMOVED";
 
 export interface CompanyMember {
@@ -9,6 +16,7 @@ export interface CompanyMember {
   userId: string;
   role: CompanyMemberRole;
   status: CompanyMemberStatus;
+  defaultSupplierMemberId?: string | null;
   invitedByUserId?: string | null;
   joinedAt?: string | null;
   createdAt: string;
@@ -32,6 +40,7 @@ export interface AddMemberPayload {
 export interface UpdateMemberPayload {
   role?: CompanyMemberRole;
   status?: CompanyMemberStatus;
+  defaultSupplierMemberId?: string | null;
 }
 
 export async function getCompanyMembers(companyId: string) {

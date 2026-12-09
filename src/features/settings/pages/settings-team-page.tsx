@@ -20,8 +20,9 @@ import type { ApiError } from "@/lib/api/types";
 import { formatDate } from "@/lib/utils/format";
 
 export function SettingsTeamPage() {
-  const { companyId, permissions } = useActiveCompany();
+  const { companyId, permissions, company } = useActiveCompany();
   const [isInviteOpen, setIsInviteOpen] = useState(false);
+  const isDistributor = Boolean(company?.isDistributor);
 
   const canView = canUsePermission(permissions, [
     "company.view",
@@ -36,6 +37,16 @@ export function SettingsTeamPage() {
   const membersQuery = useCompanyMembers(companyId);
   const inviteMutation = useCreateCompanyInvite(companyId);
   const updateMemberMutation = useUpdateCompanyMember(companyId);
+
+  const supplierOptions = (membersQuery.data ?? []).filter(
+    (member) =>
+      member.status === "ACTIVE" &&
+      (member.role === "SUPPLIER" ||
+        member.role === "STAFF" ||
+        member.role === "ADMIN" ||
+        member.role === "OWNER" ||
+        member.role === "ACCOUNTANT"),
+  );
 
   if (!canView) {
     return (
@@ -80,12 +91,28 @@ export function SettingsTeamPage() {
     }
   };
 
+  const handleDefaultSupplierChange = async (
+    member: CompanyMember,
+    defaultSupplierMemberId: string | null,
+  ) => {
+    try {
+      await updateMemberMutation.mutateAsync({
+        memberId: member.id,
+        payload: { defaultSupplierMemberId },
+      });
+    } catch {
+      // Handled by mutation error alert
+    }
+  };
+
   const roleBadges: Record<CompanyMemberRole, string> = {
     OWNER: "bg-purple-50 text-purple-700 border-purple-200",
     ADMIN: "bg-blue-50 text-blue-700 border-blue-200",
     ACCOUNTANT: "bg-emerald-50 text-emerald-700 border-emerald-200",
     STAFF: "bg-amber-50 text-amber-700 border-amber-200",
     VIEWER: "bg-slate-50 text-slate-700 border-slate-200",
+    BOOKER: "bg-cyan-50 text-cyan-700 border-cyan-200",
+    SUPPLIER: "bg-orange-50 text-orange-700 border-orange-200",
   };
 
   const statusBadges: Record<CompanyMemberStatus, string> = {
@@ -141,6 +168,47 @@ export function SettingsTeamPage() {
         </span>
       ),
     },
+    ...(isDistributor
+      ? ([
+          {
+            key: "defaultSupplier",
+            header: "Default supplier",
+            render: (member: CompanyMember) => {
+              if (member.role !== "BOOKER") {
+                return <span className="text-xs text-muted-foreground">—</span>;
+              }
+              if (!canManage) {
+                const label =
+                  supplierOptions.find((s) => s.id === member.defaultSupplierMemberId)?.user
+                    .fullName ?? "Not set";
+                return <span className="text-xs text-muted-foreground">{label}</span>;
+              }
+              return (
+                <Select
+                  className="h-8 max-w-[160px] text-xs py-0 px-2 rounded-lg"
+                  value={member.defaultSupplierMemberId ?? ""}
+                  disabled={updateMemberMutation.isPending}
+                  onChange={(e) =>
+                    handleDefaultSupplierChange(
+                      member,
+                      e.target.value ? e.target.value : null,
+                    )
+                  }
+                >
+                  <option value="">Not set</option>
+                  {supplierOptions
+                    .filter((s) => s.id !== member.id)
+                    .map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.user.fullName}
+                      </option>
+                    ))}
+                </Select>
+              );
+            },
+          },
+        ] as DataTableColumn<CompanyMember>[])
+      : []),
     {
       key: "actions",
       header: "Actions",
@@ -163,6 +231,8 @@ export function SettingsTeamPage() {
               <option value="ACCOUNTANT">Accountant</option>
               <option value="STAFF">Staff</option>
               <option value="VIEWER">Viewer</option>
+              <option value="BOOKER">Booker</option>
+              <option value="SUPPLIER">Supplier</option>
             </Select>
 
             {/* Suspend / Revive */}
@@ -216,7 +286,11 @@ export function SettingsTeamPage() {
       ) : null}
 
       <SettingsSectionCard
-        description="View and administer company staff, accountants, and permission roles."
+        description={
+          isDistributor
+            ? "Manage staff roles including Booker and Supplier. For bookers, set a default supplier used when preparing load sheets."
+            : "View and administer company staff, accountants, and permission roles."
+        }
         title="Team Members"
       >
         <div className="space-y-4">

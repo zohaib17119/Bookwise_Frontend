@@ -51,6 +51,9 @@ import { DeliveryChallanCreatePage } from "@/features/invoices/pages/delivery-ch
 import { InvoiceFormPage } from "@/features/invoices/pages/invoice-form-page";
 import { InvoicesPage } from "@/features/invoices/pages/invoices-page";
 import { SalesPersonsPage } from "@/features/sales-persons/pages/sales-persons-page";
+import { LoadSheetsPage } from "@/features/load-sheets/pages/load-sheets-page";
+import { LoadSheetPreparePage } from "@/features/load-sheets/pages/load-sheet-prepare-page";
+import { LoadSheetDetailPage } from "@/features/load-sheets/pages/load-sheet-detail-page";
 import { AcceptInvitePage } from "@/features/invites/pages/accept-invite-page";
 import { ItemsPage } from "@/features/items/pages/items-page";
 import { HsCodesPage } from "@/features/items/pages/hs-codes-page";
@@ -166,6 +169,9 @@ const router = createBrowserRouter([
                   { path: "credit-notes", element: <CreditNotesPage /> },
                   { path: "debit-notes", element: <DebitNotesPage /> },
                   { path: "pos", element: <PosPage /> },
+                  { path: "load-sheets", element: <LoadSheetsPage /> },
+                  { path: "load-sheets/prepare", element: <LoadSheetPreparePage /> },
+                  { path: "load-sheets/:loadSheetId", element: <LoadSheetDetailPage /> },
                   { path: "bills", element: <BillsPage /> },
                   { path: "bills/new", element: <BillFormPage mode="create" /> },
                   { path: "bills/:billId", element: <BillDetailPage /> },

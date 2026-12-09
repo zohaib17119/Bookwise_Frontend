@@ -23,6 +23,7 @@ import {
 import type { Customer } from "@/features/customers/types/customer.types";
 import { toOptionalDecimalString } from "@/features/shared/utils/decimal-string";
 import { useNextCustomerCode } from "@/features/customers/hooks/use-customers";
+import { useCompanyMembers } from "@/features/permissions/hooks/use-team";
 import { useFbrRefProvinces } from "@/features/settings/hooks/use-fbr-reference";
 
 function todayIsoDate() {
@@ -78,6 +79,7 @@ interface CustomerFormDrawerProps {
   showFbrFields?: boolean;
   /** When true, FBR DI buyer fields are required on the form. */
   requireFbrDi?: boolean;
+  isDistributor?: boolean;
   isPending?: boolean;
   error?: ApiError | null;
   onClose: () => void;
@@ -92,6 +94,7 @@ export function CustomerFormDrawer({
   companyCurrency,
   showFbrFields = false,
   requireFbrDi = false,
+  isDistributor = false,
   isPending,
   error,
   onClose,
@@ -100,6 +103,7 @@ export function CustomerFormDrawer({
   const currencyLocked = mode === "edit" && Boolean(customer?.hasTransactions);
   const nextCodeQuery = useNextCustomerCode(companyId, open && mode === "create");
   const provincesQuery = useFbrRefProvinces(companyId, "", open && showFbrFields);
+  const membersQuery = useCompanyMembers(isDistributor && open ? companyId : undefined);
   const schema = useMemo(() => buildCustomerSchema(requireFbrDi), [requireFbrDi]);
 
   const form = useForm<CustomerFormInput, undefined, CustomerFormValues>({
@@ -131,6 +135,8 @@ export function CustomerFormDrawer({
       billingCountry: "",
       shippingAddresses: [],
       notes: "",
+      bookerMemberId: "",
+      supplierMemberId: "",
       isActive: true,
     },
   });
@@ -173,6 +179,8 @@ export function CustomerFormDrawer({
       billingCountry: customer?.billingCountry ?? "",
       shippingAddresses: shippingAddressesFromCustomer(customer),
       notes: customer?.notes ?? "",
+      bookerMemberId: customer?.bookerMemberId ?? "",
+      supplierMemberId: customer?.supplierMemberId ?? "",
       isActive: customer?.isActive ?? true,
     });
   }, [companyCurrency, customer, form, open]);
@@ -473,6 +481,41 @@ export function CustomerFormDrawer({
                 </Button>
               </div>
             </FormSection>
+
+            {isDistributor ? (
+              <FormSection title="Distribution assignment">
+                <FieldGrid columns={2}>
+                  <FormField label="Booker">
+                    <Select {...form.register("bookerMemberId")}>
+                      <option value="">Unassigned</option>
+                      {(membersQuery.data ?? [])
+                        .filter((m) => m.status === "ACTIVE" && (m.role === "BOOKER" || m.role === "STAFF"))
+                        .map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.user.fullName}
+                          </option>
+                        ))}
+                    </Select>
+                  </FormField>
+                  <FormField label="Supplier">
+                    <Select {...form.register("supplierMemberId")}>
+                      <option value="">Unassigned</option>
+                      {(membersQuery.data ?? [])
+                        .filter(
+                          (m) =>
+                            m.status === "ACTIVE" &&
+                            (m.role === "SUPPLIER" || m.role === "STAFF" || m.role === "ADMIN"),
+                        )
+                        .map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.user.fullName}
+                          </option>
+                        ))}
+                    </Select>
+                  </FormField>
+                </FieldGrid>
+              </FormSection>
+            ) : null}
 
             <FormSection title="Notes and status">
               <FormField label="Notes">

@@ -14,7 +14,7 @@ import type { ApiError } from "@/lib/api/types";
 
 const addMemberFormSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
-  role: z.enum(["ADMIN", "ACCOUNTANT", "STAFF", "VIEWER"], {
+  role: z.enum(["ADMIN", "ACCOUNTANT", "STAFF", "VIEWER", "BOOKER", "SUPPLIER"], {
     required_error: "Please select a role",
   }),
 });
@@ -102,7 +102,13 @@ export function AddMemberDialog({
                 onChange={(e) =>
                   form.setValue(
                     "role",
-                    e.target.value as "ADMIN" | "ACCOUNTANT" | "STAFF" | "VIEWER"
+                    e.target.value as
+                      | "ADMIN"
+                      | "ACCOUNTANT"
+                      | "STAFF"
+                      | "VIEWER"
+                      | "BOOKER"
+                      | "SUPPLIER"
                   )
                 }
               >
@@ -110,6 +116,8 @@ export function AddMemberDialog({
                 <option value="ACCOUNTANT">Accountant (Accounting & books control)</option>
                 <option value="STAFF">Staff (Estimates, invoices & bills billing)</option>
                 <option value="VIEWER">Viewer (Read-only reports and audits)</option>
+                <option value="BOOKER">Booker (Create draft bookings)</option>
+                <option value="SUPPLIER">Supplier (Delivery / load sheets)</option>
               </Select>
             </FormField>
           </FieldGrid>

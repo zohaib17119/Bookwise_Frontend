@@ -18,11 +18,18 @@ export function canViewModule(
 export function filterNavigationGroups(
   groups: CompanyNavigationGroup[],
   permissions: string[],
+  options?: { isDistributor?: boolean },
 ) {
+  const isDistributor = Boolean(options?.isDistributor);
   return groups
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => canViewModule(item, permissions)),
+      items: group.items.filter((item) => {
+        if (item.requiresDistributor && !isDistributor) {
+          return false;
+        }
+        return canViewModule(item, permissions);
+      }),
     }))
     .filter((group) => group.items.length > 0);
 }

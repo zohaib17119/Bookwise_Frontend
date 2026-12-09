@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { AdvancedSection } from "@/components/shared/advanced-section";
+import { ItemPackagingEditor } from "@/features/items/components/item-packaging-editor";
 import { CreateEditDrawer } from "@/components/shared/create-edit-drawer";
 import { FieldGrid } from "@/components/shared/field-grid";
 import { FormField } from "@/components/shared/form-field";
@@ -74,7 +75,11 @@ interface ItemFormDrawerProps {
   isPending?: boolean;
   error?: ApiError | null;
   onClose: () => void;
-  onSubmit: (values: ItemFormValues) => Promise<void> | void;
+  onSubmit: (
+    values: ItemFormValues & {
+      packagingLevels?: Array<{ name: string; sortOrder: number; qtyInParent: string }>;
+    },
+  ) => Promise<void> | void;
 }
 
 export function ItemFormDrawer({
@@ -140,8 +145,12 @@ export function ItemFormDrawer({
   const [newUnitName, setNewUnitName] = useState("");
   const [newUnitGroup, setNewUnitGroup] = useState("");
   const [unitModalError, setUnitModalError] = useState<string | null>(null);
+  const [packagingLevels, setPackagingLevels] = useState<
+    Array<{ name: string; sortOrder: number; qtyInParent: string }>
+  >([{ name: "pcs", sortOrder: 0, qtyInParent: "1" }]);
 
   const units = unitsQuery.data ?? [];
+  const isDistributor = Boolean(company?.isDistributor);
 
   const form = useForm<ItemFormInput, undefined, ItemFormValues>({
     resolver: zodResolver(buildItemSchema(requireFbrDi, false)),
@@ -305,6 +314,15 @@ export function ItemFormDrawer({
       reorderLevel: item?.reorderLevel ?? undefined,
       isActive: item?.isActive ?? true,
     });
+    setPackagingLevels(
+      item?.packagingLevels?.length
+        ? item.packagingLevels.map((level) => ({
+            name: level.name,
+            sortOrder: level.sortOrder,
+            qtyInParent: level.qtyInParent,
+          }))
+        : [{ name: "pcs", sortOrder: 0, qtyInParent: "1" }],
+    );
     setHsModalOpen(false);
     setCategoryModalOpen(false);
     setUnitModalOpen(false);
@@ -584,7 +602,12 @@ export function ItemFormDrawer({
                 if (!qtyFactorRequired) {
                   payload.fbrQtyPerSellingUnit = "";
                 }
-                await onSubmit(payload);
+                await onSubmit({
+                  ...payload,
+                  packagingLevels: isDistributor
+                    ? packagingLevels.filter((level) => level.name.trim())
+                    : undefined,
+                });
               })}
               type="button"
             >
@@ -944,6 +967,19 @@ export function ItemFormDrawer({
               </FormField>
             </FieldGrid>
           </FormSection>
+
+          {isDistributor ? (
+            <FormSection
+              description="Flexible packaging hierarchy for booking and load sheets. Stock stays in base units."
+              title="Packaging hierarchy"
+            >
+              <ItemPackagingEditor
+                disabled={Boolean(isPending)}
+                levels={packagingLevels}
+                onChange={setPackagingLevels}
+              />
+            </FormSection>
+          ) : null}
 
           <AdvancedSection
             title="Advanced: item code & accounting (optional)"

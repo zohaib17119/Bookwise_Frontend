@@ -81,6 +81,8 @@ export const customerSchema = z.object({
   billingCountry: optionalString,
   shippingAddresses: z.array(shippingAddressSchema).max(10).default([]),
   notes: optionalString,
+  bookerMemberId: optionalString,
+  supplierMemberId: optionalString,
   isActive: z.boolean(),
 });
 

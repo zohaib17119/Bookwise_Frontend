@@ -207,6 +207,7 @@ export function CustomersPage() {
         companyId={companyId}
         customer={selectedCustomer}
         error={activeMutation.error}
+        isDistributor={Boolean(company?.isDistributor)}
         isPending={activeMutation.isPending}
         mode={drawerMode}
         showFbrFields={canShowFbrSettings(company)}
@@ -260,6 +261,8 @@ export function CustomersPage() {
                 sortOrder: index,
               })),
             notes: values.notes || undefined,
+            bookerMemberId: values.bookerMemberId || null,
+            supplierMemberId: values.supplierMemberId || null,
           };
 
           if (drawerMode === "create") {

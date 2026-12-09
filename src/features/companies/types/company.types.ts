@@ -36,10 +36,11 @@ export interface Company {
   industry?: string | null;
   logoUrl?: string | null;
   status?: string | null;
+  isDistributor?: boolean;
   createdAt?: string;
   updatedAt?: string;
   accessType?: "OWNER" | "MEMBER";
-  role?: "OWNER" | "ADMIN" | "ACCOUNTANT" | "STAFF" | "VIEWER";
+  role?: "OWNER" | "ADMIN" | "ACCOUNTANT" | "STAFF" | "VIEWER" | "BOOKER" | "SUPPLIER";
   membershipStatus?: "ACTIVE" | "INVITED" | "SUSPENDED" | "REMOVED";
   setup?: {
     coaTemplate: string;

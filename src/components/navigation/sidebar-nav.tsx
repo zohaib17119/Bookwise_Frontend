@@ -5,6 +5,7 @@ import { filterNavigationGroups } from "@/features/permissions/utils/navigation-
 interface SidebarNavProps {
   companyId: string;
   permissions: string[];
+  isDistributor?: boolean;
   collapsed?: boolean;
   onNavigate?: () => void;
 }
@@ -12,10 +13,13 @@ interface SidebarNavProps {
 export function SidebarNav({
   companyId,
   permissions,
+  isDistributor = false,
   collapsed = false,
   onNavigate,
 }: SidebarNavProps) {
-  const visibleGroups = filterNavigationGroups(companyNavigationGroups, permissions);
+  const visibleGroups = filterNavigationGroups(companyNavigationGroups, permissions, {
+    isDistributor,
+  });
 
   return (
     <nav className={collapsed ? "space-y-4" : "space-y-7"}>

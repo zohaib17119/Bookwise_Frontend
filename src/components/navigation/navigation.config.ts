@@ -15,6 +15,7 @@ import {
   ReceiptText,
   Settings,
   ShieldCheck,
+  Truck,
   Users,
   Wallet,
 } from "lucide-react";
@@ -25,6 +26,8 @@ export interface CompanyNavigationItem {
   icon: LucideIcon;
   permissionKeys?: string[];
   disabled?: boolean;
+  /** Hidden unless company.isDistributor is true */
+  requiresDistributor?: boolean;
 }
 
 export interface CompanyNavigationGroup {
@@ -107,6 +110,46 @@ export const companyNavigationGroups: CompanyNavigationGroup[] = [
           "customer_payments.view",
           "customer_payments.read",
           "customer_payments.manage",
+        ],
+      },
+    ],
+  },
+  {
+    title: "Distribution",
+    items: [
+      {
+        label: "Shop assignments",
+        segment: "customers",
+        icon: Users,
+        requiresDistributor: true,
+        permissionKeys: [
+          "customers.view",
+          "customers.read",
+          "customers.manage",
+        ],
+      },
+      {
+        label: "Bookers & suppliers",
+        segment: "settings/team",
+        icon: ShieldCheck,
+        requiresDistributor: true,
+        permissionKeys: [
+          "company.view",
+          "settings.read",
+          "settings.manage",
+          "company.update",
+        ],
+      },
+      {
+        label: "Load sheets",
+        segment: "load-sheets",
+        icon: Truck,
+        requiresDistributor: true,
+        permissionKeys: [
+          "load_sheets.view",
+          "load_sheets.read",
+          "load_sheets.manage",
+          "load_sheets.confirm",
         ],
       },
     ],

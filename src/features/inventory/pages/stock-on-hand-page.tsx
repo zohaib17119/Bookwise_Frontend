@@ -44,7 +44,20 @@ export function StockOnHandPage() {
         </div>
       ),
     },
-    { key: "quantity", header: "Quantity on hand", render: (row) => row.quantityOnHand ?? 0 },
+    {
+      key: "quantity",
+      header: "Quantity on hand",
+      render: (row) => (
+        <div>
+          <div>{row.quantityOnHand ?? 0}</div>
+          {(row as { stockBreakdown?: string | null }).stockBreakdown ? (
+            <div className="text-xs text-muted-foreground">
+              {(row as { stockBreakdown?: string | null }).stockBreakdown}
+            </div>
+          ) : null}
+        </div>
+      ),
+    },
     { key: "cost", header: "Average unit cost", render: (row) => formatCurrency(row.averageUnitCost ?? 0, company?.baseCurrencyCode ?? company?.currencyCode ?? "USD") },
     { key: "value", header: "Inventory value", render: (row) => formatCurrency(row.inventoryValue ?? "0.00", company?.baseCurrencyCode ?? company?.currencyCode ?? "USD") },
     {

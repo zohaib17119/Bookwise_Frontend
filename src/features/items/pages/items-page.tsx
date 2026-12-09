@@ -143,9 +143,14 @@ export function ItemsPage() {
       className: "text-right",
       render: (item) =>
         item.trackQuantity ? (
-          <div className="flex items-center justify-end gap-2">
-            <span>{item.quantityOnHand ?? "0"}</span>
-            {isLowStock(item) ? <InventoryStatusBadge lowStock /> : null}
+          <div className="flex flex-col items-end gap-0.5">
+            <div className="flex items-center justify-end gap-2">
+              <span>{item.quantityOnHand ?? "0"}</span>
+              {isLowStock(item) ? <InventoryStatusBadge lowStock /> : null}
+            </div>
+            {item.stockBreakdown ? (
+              <span className="text-xs text-muted-foreground">{item.stockBreakdown}</span>
+            ) : null}
           </div>
         ) : (
           <span className="text-muted-foreground">-</span>
@@ -306,44 +311,60 @@ export function ItemsPage() {
           setDrawerOpen(false);
           activeMutation.reset();
         }}
-        onSubmit={async (values: ItemFormValues) => {
+        onSubmit={async (values: ItemFormValues & {
+          packagingLevels?: Array<{ name: string; sortOrder: number; qtyInParent: string }>;
+        }) => {
+          const { packagingLevels, ...formValues } = values;
           const payload = {
-            ...values,
-            itemCode: values.itemCode || undefined,
-            description: values.description || undefined,
-            sku: values.sku || undefined,
-            barcode: values.barcode?.trim() || null,
-            unitName: values.unitName || "ea",
-            itemCategoryId: values.itemCategoryId || null,
-            hsCodeCategoryId: values.hsCodeCategoryId || null,
-            fbrUom: values.fbrUom || null,
-            fbrSaleType: values.fbrSaleType || null,
-            fbrSroScheduleNo: values.fbrSroScheduleNo || null,
-            fbrSroItemSerialNo: values.fbrSroItemSerialNo || null,
-            fbrFixedNotifiedValueOrRetailPrice: values.fbrFixedNotifiedValueOrRetailPrice?.trim()
-              ? values.fbrFixedNotifiedValueOrRetailPrice.trim()
+            ...formValues,
+            itemCode: formValues.itemCode || undefined,
+            description: formValues.description || undefined,
+            sku: formValues.sku || undefined,
+            barcode: formValues.barcode?.trim() || null,
+            unitName: formValues.unitName || "ea",
+            itemCategoryId: formValues.itemCategoryId || null,
+            hsCodeCategoryId: formValues.hsCodeCategoryId || null,
+            fbrUom: formValues.fbrUom || null,
+            fbrSaleType: formValues.fbrSaleType || null,
+            fbrSroScheduleNo: formValues.fbrSroScheduleNo || null,
+            fbrSroItemSerialNo: formValues.fbrSroItemSerialNo || null,
+            fbrFixedNotifiedValueOrRetailPrice: formValues.fbrFixedNotifiedValueOrRetailPrice?.trim()
+              ? formValues.fbrFixedNotifiedValueOrRetailPrice.trim()
               : null,
-            fbrQtyPerSellingUnit: values.fbrQtyPerSellingUnit?.trim()
-              ? values.fbrQtyPerSellingUnit.trim()
+            fbrQtyPerSellingUnit: formValues.fbrQtyPerSellingUnit?.trim()
+              ? formValues.fbrQtyPerSellingUnit.trim()
               : null,
-            salesPrice: values.salesPrice || "0",
-            purchaseCost: values.purchaseCost || "0",
-            incomeAccountId: values.incomeAccountId || undefined,
-            expenseAccountId: values.expenseAccountId || undefined,
-            assetAccountId: values.assetAccountId || undefined,
-            preferredVendorId: values.preferredVendorId || undefined,
-            taxRateId: values.taxRateId,
-            taxable: values.taxable || Boolean(values.taxRateId),
-            reorderLevel: values.reorderLevel || undefined,
+            salesPrice: formValues.salesPrice || "0",
+            purchaseCost: formValues.purchaseCost || "0",
+            incomeAccountId: formValues.incomeAccountId || undefined,
+            expenseAccountId: formValues.expenseAccountId || undefined,
+            assetAccountId: formValues.assetAccountId || undefined,
+            preferredVendorId: formValues.preferredVendorId || undefined,
+            taxRateId: formValues.taxRateId,
+            taxable: formValues.taxable || Boolean(formValues.taxRateId),
+            reorderLevel: formValues.reorderLevel || undefined,
             ...(drawerMode === "create"
-              ? { quantityOnHand: values.quantityOnHand || undefined }
+              ? { quantityOnHand: formValues.quantityOnHand || undefined }
               : {}),
           };
 
-          if (drawerMode === "create") {
-            await createMutation.mutateAsync(payload);
-          } else {
-            await updateMutation.mutateAsync(payload);
+          const saved =
+            drawerMode === "create"
+              ? await createMutation.mutateAsync(payload)
+              : await updateMutation.mutateAsync(payload);
+          const itemId = saved?.id ?? selectedItem?.id;
+
+          if (company?.isDistributor && packagingLevels && itemId) {
+            const { replaceItemPackaging } = await import("@/features/items/api/items.api");
+            await replaceItemPackaging(
+              companyId!,
+              itemId,
+              packagingLevels.map((level) => ({
+                name: level.name.trim(),
+                sortOrder: level.sortOrder,
+                qtyInParent: level.qtyInParent || "1",
+              })),
+            );
           }
 
           setDrawerOpen(false);

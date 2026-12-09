@@ -47,6 +47,8 @@ export interface Customer {
   shippingCountry?: string | null;
   shippingAddresses?: CustomerShippingAddress[];
   notes?: string | null;
+  bookerMemberId?: string | null;
+  supplierMemberId?: string | null;
   isActive: boolean;
 }
 
@@ -84,5 +86,7 @@ export interface CustomerPayload {
   shippingCountry?: string;
   shippingAddresses?: CustomerShippingAddress[];
   notes?: string;
+  bookerMemberId?: string | null;
+  supplierMemberId?: string | null;
   isActive: boolean;
 }
