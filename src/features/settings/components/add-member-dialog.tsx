@@ -25,6 +25,7 @@ interface AddMemberDialogProps {
   open: boolean;
   isPending: boolean;
   error: ApiError | null;
+  isDistributor?: boolean;
   onClose: () => void;
   onSubmit: (values: AddMemberFormValues) => Promise<void> | void;
 }
@@ -33,6 +34,7 @@ export function AddMemberDialog({
   open,
   isPending,
   error,
+  isDistributor = false,
   onClose,
   onSubmit,
 }: AddMemberDialogProps) {
@@ -116,8 +118,12 @@ export function AddMemberDialog({
                 <option value="ACCOUNTANT">Accountant (Accounting & books control)</option>
                 <option value="STAFF">Staff (Estimates, invoices & bills billing)</option>
                 <option value="VIEWER">Viewer (Read-only reports and audits)</option>
-                <option value="BOOKER">Booker (Create draft bookings)</option>
-                <option value="SUPPLIER">Supplier (Delivery / load sheets)</option>
+                {isDistributor ? (
+                  <>
+                    <option value="BOOKER">Booker (Create draft bookings)</option>
+                    <option value="SUPPLIER">Supplier (Delivery / load sheets)</option>
+                  </>
+                ) : null}
               </Select>
             </FormField>
           </FieldGrid>

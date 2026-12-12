@@ -15,6 +15,7 @@ import { TableActions } from "@/components/shared/table-actions";
 import { formatCurrency } from "@/lib/utils/format";
 import { useActiveCompany } from "@/features/companies/hooks/use-active-company";
 import { canManageEntity, canViewEntity } from "@/features/permissions/utils/module-permissions";
+import { useCompanyMembers } from "@/features/permissions/hooks/use-team";
 import { CustomerFormDrawer } from "@/features/customers/components/customer-form-drawer";
 import {
   useCreateCustomer,
@@ -28,6 +29,7 @@ import { canShowFbrSettings, canUseFbrDigitalInvoicing } from "@/features/compli
 
 export function CustomersPage() {
   const { companyId, company, currency, permissions } = useActiveCompany();
+  const isDistributor = Boolean(company?.isDistributor);
   const [search, setSearch] = useState("");
   const [includeInactive, setIncludeInactive] = useState(false);
   const [page, setPage] = useState(1);
@@ -43,11 +45,16 @@ export function CustomersPage() {
     page,
     limit,
   });
+  const membersQuery = useCompanyMembers(isDistributor ? companyId : undefined);
   const createMutation = useCreateCustomer(companyId);
   const updateMutation = useUpdateCustomer(companyId, selectedCustomer?.id ?? null);
   const deleteMutation = useDeleteCustomer(companyId);
   const canView = canViewEntity(permissions, "customers");
   const canManage = canManageEntity(permissions, "customers");
+
+  const memberNameById = new Map(
+    (membersQuery.data ?? []).map((member) => [member.id, member.user.fullName] as const),
+  );
 
   if (!canView) {
     return (
@@ -101,6 +108,26 @@ export function CustomersPage() {
       header: "Terms",
       render: (customer) => `${customer.paymentTermsDays ?? 0} days`,
     },
+    ...(isDistributor
+      ? ([
+          {
+            key: "booker",
+            header: "Booker",
+            render: (customer: Customer) =>
+              customer.bookerMemberId
+                ? memberNameById.get(customer.bookerMemberId) ?? "—"
+                : "—",
+          },
+          {
+            key: "supplier",
+            header: "Supplier",
+            render: (customer: Customer) =>
+              customer.supplierMemberId
+                ? memberNameById.get(customer.supplierMemberId) ?? "—"
+                : "—",
+          },
+        ] as DataTableColumn<Customer>[])
+      : []),
     {
       key: "status",
       header: "Status",
@@ -207,7 +234,7 @@ export function CustomersPage() {
         companyId={companyId}
         customer={selectedCustomer}
         error={activeMutation.error}
-        isDistributor={Boolean(company?.isDistributor)}
+        isDistributor={isDistributor}
         isPending={activeMutation.isPending}
         mode={drawerMode}
         showFbrFields={canShowFbrSettings(company)}

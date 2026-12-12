@@ -231,8 +231,12 @@ export function SettingsTeamPage() {
               <option value="ACCOUNTANT">Accountant</option>
               <option value="STAFF">Staff</option>
               <option value="VIEWER">Viewer</option>
-              <option value="BOOKER">Booker</option>
-              <option value="SUPPLIER">Supplier</option>
+              {isDistributor || member.role === "BOOKER" || member.role === "SUPPLIER" ? (
+                <>
+                  <option value="BOOKER">Booker</option>
+                  <option value="SUPPLIER">Supplier</option>
+                </>
+              ) : null}
             </Select>
 
             {/* Suspend / Revive */}
@@ -325,6 +329,7 @@ export function SettingsTeamPage() {
         open={isInviteOpen}
         isPending={inviteMutation.isPending}
         error={inviteMutation.error as ApiError | null}
+        isDistributor={isDistributor}
         onClose={() => setIsInviteOpen(false)}
         onSubmit={handleInviteSubmit}
       />
