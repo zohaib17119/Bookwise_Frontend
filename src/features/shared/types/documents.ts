@@ -1,5 +1,12 @@
 export type DiscountType = "FIXED" | "PERCENTAGE";
 
+export interface DocumentPackagingLevel {
+  id: string;
+  name: string;
+  sortOrder: number;
+  qtyInParent: string;
+}
+
 export interface DocumentLineInput {
   itemId?: string | null;
   itemName?: string | null;
@@ -8,13 +15,18 @@ export interface DocumentLineInput {
     name?: string;
     hsCode?: string | null;
     itemCode?: string | null;
+    packagingLevels?: DocumentPackagingLevel[];
   } | null;
   description: string;
   quantity: string;
+  packagingLevelId?: string | null;
+  packagingQty?: string | null;
+  packagingLevel?: DocumentPackagingLevel | null;
   unitPrice?: string | null;
   unitCost?: string | null;
   discountType?: DiscountType | null;
   discountValue?: string | null;
+  discountAmount?: string | null;
   taxCodeId?: string | null;
   taxCode?: string | null;
   taxName?: string | null;
