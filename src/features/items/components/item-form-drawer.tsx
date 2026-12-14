@@ -970,7 +970,7 @@ export function ItemFormDrawer({
 
           {isDistributor ? (
             <FormSection
-              description="Flexible packaging hierarchy for booking and load sheets. Stock stays in base units."
+              description="Start with the smallest unit, then add packagings that contain a qty of a smaller unit. Stock stays in base units."
               title="Packaging hierarchy"
             >
               <ItemPackagingEditor
