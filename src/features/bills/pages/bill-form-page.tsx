@@ -33,6 +33,10 @@ import { useItemCategories } from "@/features/items/hooks/use-item-categories";
 import type { ItemFormValues } from "@/features/items/schemas/item.schema";
 import { canManageEntity } from "@/features/permissions/utils/module-permissions";
 import { toDocumentLinePreview } from "@/features/shared/utils/api-payload";
+import {
+  packagingUnitsPerBase,
+  sortedPackagingLevels,
+} from "@/features/shared/utils/packaging-labels";
 import { getDocumentPreviewTotals } from "@/features/shared/utils/document-calculations";
 import { previewDualNetSettlement, previewWhtAmount } from "@/features/shared/utils/withholding-tax-preview";
 import { toDecimalString, toEditableDecimalString, toOptionalDecimalString } from "@/features/shared/utils/decimal-string";
@@ -106,6 +110,8 @@ function buildCreateDefaults(company: ReturnType<typeof useActiveCompany>["compa
         description: "",
         quantity: "1",
         unitCost: "",
+        packagingLevelId: "",
+        packagingQty: "",
         itemName: "",
         unitName: "",
         discountType: undefined,
@@ -165,6 +171,8 @@ export function BillFormPage({ mode }: BillFormPageProps) {
         description: item.name,
         quantity: qty && Number(qty) > 0 ? String(qty) : "1",
         unitCost: item.purchaseCost != null ? String(item.purchaseCost) : "",
+        packagingLevelId: sortedPackagingLevels(item.packagingLevels)[0]?.id ?? "",
+        packagingQty: qty && Number(qty) > 0 ? String(qty) : "1",
         itemName: item.name,
         unitName: item.unitName ?? "",
         discountType: undefined,
@@ -232,22 +240,47 @@ export function BillFormPage({ mode }: BillFormPageProps) {
       salesTaxWhtHeldBy:
         bill.salesTaxWhtHeldBy ?? bill.whtHeldBy ?? "COMPANY",
       lines:
-        bill.lines?.map((line) => ({
-          itemId: line.itemId ?? "",
-          description: line.description,
-          quantity: toEditableDecimalString(line.quantity || "1"),
-          unitCost: line.unitCost != null ? toEditableDecimalString(line.unitCost) : "",
-          itemName: line.itemName ?? "",
-          unitName: "",
-          discountType: line.discountType ?? undefined,
-          discountValue:
+        bill.lines?.map((line) => {
+          const levels = sortedPackagingLevels(line.item?.packagingLevels);
+          const hasSnapshot = Boolean(line.packagingLevelId && line.packagingQty);
+          const factor = hasSnapshot
+            ? packagingUnitsPerBase(levels, line.packagingLevelId)
+            : 1;
+          const packQty = hasSnapshot
+            ? toEditableDecimalString(line.packagingQty || "1")
+            : toEditableDecimalString(line.quantity || "1");
+          const packRate =
+            line.unitCost != null
+              ? toEditableDecimalString(Number(line.unitCost) * (factor > 0 ? factor : 1))
+              : "";
+          const storedDiscount =
             line.discountValue != null && line.discountValue !== ""
-              ? toEditableDecimalString(line.discountValue)
-              : "",
-          taxCodeId: line.taxCodeId ?? "",
-          taxRate: line.taxRate != null ? toEditableDecimalString(line.taxRate) : "",
-          expenseAccountId: line.expenseAccountId ?? "",
-        })) ?? [],
+              ? Number(line.discountValue)
+              : null;
+          const packDiscount =
+            hasSnapshot &&
+            line.discountType === "FIXED" &&
+            storedDiscount != null &&
+            Number(line.packagingQty) > 0
+              ? storedDiscount / Number(line.packagingQty)
+              : storedDiscount;
+          return {
+            itemId: line.itemId ?? "",
+            description: line.description,
+            quantity: packQty,
+            unitCost: packRate,
+            packagingLevelId: line.packagingLevelId ?? levels[0]?.id ?? "",
+            packagingQty: hasSnapshot ? packQty : "",
+            itemName: line.itemName ?? "",
+            unitName: line.item?.unitName ?? "",
+            discountType: line.discountType ?? undefined,
+            discountValue:
+              packDiscount != null ? toEditableDecimalString(packDiscount) : "",
+            taxCodeId: line.taxCodeId ?? "",
+            taxRate: line.taxRate != null ? toEditableDecimalString(line.taxRate) : "",
+            expenseAccountId: line.expenseAccountId ?? "",
+          };
+        }) ?? [],
     });
   }, [billQuery.data, company, form, mode]);
 
@@ -465,6 +498,7 @@ export function BillFormPage({ mode }: BillFormPageProps) {
     expenseAccountId?: string | null;
     assetAccountId?: string | null;
     unitName?: string | null;
+    packagingLevels?: Array<{ id: string; name: string; sortOrder: number; qtyInParent: string }>;
   }) => {
     const basePrice = Number(item.purchaseCost ?? "0");
     const price = convertBasePriceToDocumentPrice(
@@ -481,6 +515,11 @@ export function BillFormPage({ mode }: BillFormPageProps) {
       shouldDirty: true,
       shouldValidate: true,
     });
+    form.setValue(
+      `lines.${lineIndex}.packagingLevelId`,
+      sortedPackagingLevels(item.packagingLevels)[0]?.id ?? "",
+      { shouldDirty: true },
+    );
     if (item.expenseAccountId || item.assetAccountId) {
       form.setValue(
         `lines.${lineIndex}.expenseAccountId`,
@@ -581,6 +620,12 @@ export function BillFormPage({ mode }: BillFormPageProps) {
               description: line.description,
               quantity: toDecimalString(line.quantity),
               unitCost: toDecimalString(line.unitCost),
+              ...(line.packagingLevelId
+                ? {
+                    packagingLevelId: line.packagingLevelId,
+                    packagingQty: toDecimalString(line.quantity),
+                  }
+                : {}),
               ...(line.itemId ? { itemId: line.itemId } : {}),
               ...(line.expenseAccountId ? { expenseAccountId: line.expenseAccountId } : {}),
               ...(line.taxCodeId ? { taxCodeId: line.taxCodeId } : {}),
@@ -747,6 +792,7 @@ export function BillFormPage({ mode }: BillFormPageProps) {
                 purchaseCost: item.purchaseCost,
                 preferredVendorId: item.preferredVendorId,
                 unitName: item.unitName,
+                packagingLevels: item.packagingLevels,
               }))}
               mode="purchase"
               name={"lines"}

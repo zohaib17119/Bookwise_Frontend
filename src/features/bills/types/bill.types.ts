@@ -36,6 +36,13 @@ export interface BillLine extends DocumentLineInput {
     name: string;
     type?: string | null;
     trackQuantity?: boolean | null;
+    unitName?: string | null;
+    packagingLevels?: Array<{
+      id: string;
+      name: string;
+      sortOrder: number;
+      qtyInParent: string;
+    }>;
   } | null;
 }
 

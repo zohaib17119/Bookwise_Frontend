@@ -52,6 +52,8 @@ export const lineItemSchema = z.object({
   itemId: optionalString,
   description: z.string().trim().max(500),
   quantity: requiredQuantitySchema,
+  packagingLevelId: optionalString,
+  packagingQty: optionalString,
   unitPrice: moneyStringSchema,
   unitCost: moneyStringSchema,
   discountType: z.enum(["FIXED", "PERCENTAGE"]).optional(),

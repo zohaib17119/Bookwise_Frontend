@@ -25,6 +25,10 @@ function serializeBillLine(line: BillLine): BillLine {
   return omitEmptyFields({
     description: line.description,
     quantity: toDecimalString(line.quantity),
+    packagingLevelId: line.packagingLevelId || undefined,
+    packagingQty: line.packagingLevelId
+      ? toDecimalString(line.packagingQty || line.quantity)
+      : undefined,
     unitCost: toDecimalString(line.unitCost ?? ""),
     itemId: line.itemId || undefined,
     expenseAccountId: line.expenseAccountId || undefined,

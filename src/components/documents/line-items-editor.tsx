@@ -27,6 +27,13 @@ import { convertBasePriceToDocumentPrice } from "@/features/companies/utils/comp
 import type { DiscountType } from "@/features/shared/types/documents";
 import { toEditableDecimalString, toNumber } from "@/features/shared/utils/decimal-string";
 import { toDocumentLinePreview } from "@/features/shared/utils/api-payload";
+import {
+  packagingLevelName,
+  packagingOptionLabel,
+  packagingUnitsPerBase,
+  sortedPackagingLevels,
+  type PackagingLevelOption,
+} from "@/features/shared/utils/packaging-labels";
 
 interface ItemOption {
   id: string;
@@ -36,6 +43,7 @@ interface ItemOption {
   purchaseCost?: string | null;
   preferredVendorId?: string | null;
   unitName?: string | null;
+  packagingLevels?: PackagingLevelOption[];
 }
 
 interface AccountOption {
@@ -143,6 +151,8 @@ export function LineItemsEditor<TFieldValues extends FieldValues>({
     itemId?: string;
     description?: string;
     quantity?: string;
+    packagingLevelId?: string;
+    packagingQty?: string;
     unitPrice?: string;
     unitCost?: string;
     discountType?: DiscountType;
@@ -163,10 +173,25 @@ export function LineItemsEditor<TFieldValues extends FieldValues>({
 
   const totals = useMemo(() => {
     return getDocumentPreviewTotals(
-      watchedLines.map((line) => toDocumentLinePreview(line)),
+      watchedLines.map((line) => {
+        const preview = toDocumentLinePreview(line);
+        if (
+          mode === "purchase" &&
+          line.packagingLevelId &&
+          line.discountType === "FIXED" &&
+          line.discountValue
+        ) {
+          const packQty = toNumber(line.quantity);
+          return {
+            ...preview,
+            discountValue: String(toNumber(line.discountValue) * (packQty > 0 ? packQty : 1)),
+          };
+        }
+        return preview;
+      }),
       { discountType: docDiscountType, discountValue: docDiscountValue },
     );
-  }, [watchedLines, docDiscountType, docDiscountValue]);
+  }, [watchedLines, docDiscountType, docDiscountValue, mode]);
 
   const handleItemChange = useCallback(
     (index: number, itemId: string) => {
@@ -199,6 +224,14 @@ export function LineItemsEditor<TFieldValues extends FieldValues>({
           (selectedItem.unitName ?? "") as never,
           { shouldDirty: true },
         );
+        if (mode === "purchase") {
+          const levels = sortedPackagingLevels(selectedItem.packagingLevels);
+          const defaultLevelId = levels[0]?.id ?? "";
+          setValue(`${name}.${index}.packagingLevelId` as never, defaultLevelId as never, {
+            shouldDirty: true,
+          });
+          setValue(`${name}.${index}.packagingQty` as never, "" as never, { shouldDirty: true });
+        }
         if (selectedItem.description) {
           setValue(
             `${name}.${index}.description` as never,
@@ -209,6 +242,32 @@ export function LineItemsEditor<TFieldValues extends FieldValues>({
       }
     },
     [baseCurrencyCode, currencyCode, exchangeRate, itemOptions, mode, name, setValue],
+  );
+
+  const handlePackagingChange = useCallback(
+    (index: number, nextLevelId: string) => {
+      if (!setValue) return;
+      const line = watchedLines[index] ?? {};
+      const item = itemOptions.find((row) => row.id === line.itemId);
+      const levels = sortedPackagingLevels(item?.packagingLevels);
+      const prevFactor = packagingUnitsPerBase(levels, line.packagingLevelId);
+      const nextFactor = packagingUnitsPerBase(levels, nextLevelId || null);
+      setValue(`${name}.${index}.packagingLevelId` as never, nextLevelId as never, {
+        shouldDirty: true,
+      });
+      if (mode === "purchase" && prevFactor > 0 && nextFactor > 0 && prevFactor !== nextFactor) {
+        const currentCost = toNumber(line.unitCost);
+        if (currentCost > 0) {
+          const nextCost = (currentCost / prevFactor) * nextFactor;
+          setValue(
+            `${name}.${index}.unitCost` as never,
+            toEditableDecimalString(nextCost) as never,
+            { shouldDirty: true, shouldValidate: true },
+          );
+        }
+      }
+    },
+    [itemOptions, mode, name, setValue, watchedLines],
   );
 
   const handleTaxCodeChange = useCallback(
@@ -285,7 +344,7 @@ export function LineItemsEditor<TFieldValues extends FieldValues>({
   const currency = currencyCode ?? "USD";
   // Columns before the primary amount column (sales: Amount incl; purchase: Line incl).
   const colCount =
-    (accountColumnVisible ? 10 : 9) + (mode === "purchase" ? 2 : 0);
+    (accountColumnVisible ? 10 : 9) + (mode === "purchase" ? 3 : 0);
 
   return (
     <div className="w-full min-w-0 space-y-3">
@@ -303,6 +362,11 @@ export function LineItemsEditor<TFieldValues extends FieldValues>({
               <th className="min-w-[200px] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Description
               </th>
+              {mode === "purchase" ? (
+                <th className="min-w-[160px] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Packaging
+                </th>
+              ) : null}
               <th className="w-[100px] px-3 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Qty
               </th>
@@ -341,16 +405,34 @@ export function LineItemsEditor<TFieldValues extends FieldValues>({
               const lineErrors = Array.isArray(errors?.lines)
                 ? (errors.lines[index] as FieldErrors | undefined)
                 : undefined;
-              const previewLine = toDocumentLinePreview(
-                watchedLines[index] ?? { description: "" },
-              );
+              const rawLine = watchedLines[index] ?? { description: "" };
+              const previewSource =
+                mode === "purchase" &&
+                rawLine.packagingLevelId &&
+                rawLine.discountType === "FIXED" &&
+                rawLine.discountValue
+                  ? {
+                      ...rawLine,
+                      discountValue: String(
+                        toNumber(rawLine.discountValue) *
+                          (toNumber(rawLine.quantity) > 0 ? toNumber(rawLine.quantity) : 1),
+                      ),
+                    }
+                  : rawLine;
+              const previewLine = toDocumentLinePreview(previewSource);
               const lineTotal = getLinePreviewTotal(previewLine);
               const lineExTotal = getLineDiscountedAmount(previewLine);
               const line = watchedLines[index] ?? {};
+              const selectedItem = itemOptions.find((item) => item.id === line.itemId);
+              const packLevels = sortedPackagingLevels(selectedItem?.packagingLevels);
               const unitSuffix =
-                line.unitName ||
-                itemOptions.find((item) => item.id === line.itemId)?.unitName ||
-                null;
+                mode === "purchase"
+                  ? packagingLevelName(
+                      packLevels,
+                      line.packagingLevelId,
+                      line.unitName || selectedItem?.unitName,
+                    )
+                  : line.unitName || selectedItem?.unitName || null;
               const taxRatePercent = resolveLineTaxRate(line);
               const unitEx = toNumber(mode === "sales" ? line.unitPrice : line.unitCost);
               const unitIncl = exclToIncl(unitEx, taxRatePercent);
@@ -415,6 +497,36 @@ export function LineItemsEditor<TFieldValues extends FieldValues>({
                       )}
                     />
                   </td>
+
+                  {mode === "purchase" ? (
+                    <td className="px-3 py-2.5">
+                      {line.itemId ? (
+                        <Select
+                          className="h-9 rounded-lg border border-border bg-white text-sm"
+                          onChange={(event) => handlePackagingChange(index, event.target.value)}
+                          value={
+                            packLevels.length > 0
+                              ? line.packagingLevelId || packLevels[0]?.id || ""
+                              : ""
+                          }
+                        >
+                          {packLevels.length === 0 ? (
+                            <option value="">
+                              {selectedItem?.unitName?.trim() || line.unitName || "Unit"}
+                            </option>
+                          ) : (
+                            packLevels.map((level, levelIndex) => (
+                              <option key={level.id} value={level.id}>
+                                {packagingOptionLabel(packLevels, levelIndex)}
+                              </option>
+                            ))
+                          )}
+                        </Select>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Select item</span>
+                      )}
+                    </td>
+                  ) : null}
 
                   {/* Quantity */}
                   <td className="px-3 py-2.5">
@@ -784,6 +896,8 @@ export function LineItemsEditor<TFieldValues extends FieldValues>({
               quantity: "1",
               unitPrice: mode === "sales" ? "" : undefined,
               unitCost: mode === "purchase" ? "" : undefined,
+              packagingLevelId: mode === "purchase" ? "" : undefined,
+              packagingQty: mode === "purchase" ? "" : undefined,
               discountType: undefined,
               discountValue: "",
               taxCodeId: "",
