@@ -56,7 +56,6 @@ export function CompanySettingsPage() {
       industry: companySettingsQuery.data?.industry ?? "",
       logoUrl: companySettingsQuery.data?.logoUrl ?? "",
       status: companySettingsQuery.data?.status ?? "",
-      isDistributor: Boolean(companySettingsQuery.data?.isDistributor),
     },
   });
 
@@ -109,17 +108,11 @@ export function CompanySettingsPage() {
           <FormField label="Company type">
             <Input disabled={!canManage} {...form.register("companyType")} />
           </FormField>
-          <FormField label="Distributor company">
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                disabled={!canManage}
-                type="checkbox"
-                checked={Boolean(form.watch("isDistributor"))}
-                onChange={(e) => form.setValue("isDistributor", e.target.checked)}
-              />
-              Enable distribution (bookers, packaging, load sheets)
-            </label>
-          </FormField>
+          {companySettingsQuery.data?.isDistributor ? (
+            <FormField label="Business type">
+              <p className="text-sm text-muted-foreground">Distributor. Set when the company was created.</p>
+            </FormField>
+          ) : null}
           <FormField label="Timezone">
             <Input disabled={!canManage} {...form.register("timezone")} />
           </FormField>

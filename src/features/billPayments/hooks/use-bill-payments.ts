@@ -58,7 +58,7 @@ export function useAllocateBillPayment(companyId: string | undefined) {
     }: {
       paymentId: string;
       payload: BillPaymentAllocationPayload;
-    }) => allocateBillPayment(paymentId, payload),
+    }) => allocateBillPayment(paymentId, payload, companyId),
     onSettled: async () => {
       if (companyId) await invalidateBillPaymentQueries(companyId);
     },
@@ -68,7 +68,7 @@ export function useAllocateBillPayment(companyId: string | undefined) {
 export function useUnallocateBillPayment(companyId: string | undefined) {
   return useMutation({
     mutationFn: ({ paymentId, billId }: { paymentId: string; billId: string }) =>
-      unallocateBillPayment(paymentId, billId),
+      unallocateBillPayment(paymentId, billId, companyId),
     onSettled: async () => {
       if (companyId) await invalidateBillPaymentQueries(companyId);
     },

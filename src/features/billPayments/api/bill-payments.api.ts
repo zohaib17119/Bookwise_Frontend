@@ -1,4 +1,8 @@
 import { apiClient } from "@/lib/api/client";
+import {
+  billPaymentCollectionPath,
+  companyUsesDistributorApis,
+} from "@/features/companies/utils/document-api-prefix";
 import { extractListData } from "@/lib/api/response";
 import type {
   BillPayment,
@@ -58,14 +62,14 @@ export async function getBillPayments(
   params: BillPaymentListParams = {},
 ) {
   const { data } = await apiClient.get<BillPayment[]>(
-    `/companies/${companyId}/bill-payments${buildQuery(params)}`,
+    `${await billPaymentCollectionPath(companyId)}${buildQuery(params)}`,
   );
   return extractListData(data);
 }
 
 export async function getBillPayment(companyId: string, paymentId: string) {
   const { data } = await apiClient.get<BillPayment>(
-    `/companies/${companyId}/bill-payments/${paymentId}`,
+    `${await billPaymentCollectionPath(companyId)}/${paymentId}`,
   );
   return data;
 }
@@ -75,7 +79,7 @@ export async function createBillPayment(
   payload: BillPaymentPayload,
 ) {
   const { data } = await apiClient.post<BillPayment>(
-    `/companies/${companyId}/bill-payments`,
+    await billPaymentCollectionPath(companyId),
     serializeBillPaymentPayload(payload),
   );
   return data;
@@ -84,18 +88,26 @@ export async function createBillPayment(
 export async function allocateBillPayment(
   paymentId: string,
   payload: BillPaymentAllocationPayload,
+  companyId?: string,
 ) {
+  const distributor = companyId ? await companyUsesDistributorApis(companyId) : false;
   const { data } = await apiClient.post<BillPayment>(
-    `/bill-payments/${paymentId}/allocate`,
+    distributor
+      ? `/companies/${companyId}/distributor/bill-payments/${paymentId}/allocate`
+      : `/bill-payments/${paymentId}/allocate`,
     serializeBillPaymentAllocationPayload(payload),
   );
   return data;
 }
 
-export async function unallocateBillPayment(paymentId: string, billId: string) {
-  const { data } = await apiClient.post<BillPayment>(`/bill-payments/${paymentId}/unallocate`, {
-    billId,
-  });
+export async function unallocateBillPayment(paymentId: string, billId: string, companyId?: string) {
+  const distributor = companyId ? await companyUsesDistributorApis(companyId) : false;
+  const { data } = await apiClient.post<BillPayment>(
+    distributor
+      ? `/companies/${companyId}/distributor/bill-payments/${paymentId}/unallocate`
+      : `/bill-payments/${paymentId}/unallocate`,
+    { billId },
+  );
   return data;
 }
 
@@ -105,7 +117,7 @@ export async function updateBillPayment(
   payload: { amount: string },
 ) {
   const { data } = await apiClient.patch<BillPayment>(
-    `/companies/${companyId}/bill-payments/${paymentId}`,
+    `${await billPaymentCollectionPath(companyId)}/${paymentId}`,
     { amount: serializeMoneyField(payload.amount) },
   );
   return data;

@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api/client";
+import { invoiceCollectionPath } from "@/features/companies/utils/document-api-prefix";
 import type {
   DocumentTemplateKind,
   InvoiceDocumentTemplate,
@@ -84,6 +85,6 @@ export async function renderInvoiceHtml(
     format: string;
     content: string;
     contentType: string;
-  }>(`/companies/${companyId}/invoices/${invoiceId}/render?format=${format}`);
+  }>(`${await invoiceCollectionPath(companyId)}/${invoiceId}/render?format=${format}`);
   return data;
 }

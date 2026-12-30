@@ -6,6 +6,10 @@ import type {
   CustomerPaymentListParams,
   CustomerPaymentPayload,
 } from "@/features/customerPayments/types/customer-payment.types";
+import {
+  companyUsesDistributorApis,
+  customerPaymentCollectionPath,
+} from "@/features/companies/utils/document-api-prefix";
 import { omitEmptyFields, serializeMoneyField } from "@/features/shared/utils/api-payload";
 
 function buildQuery(params: CustomerPaymentListParams) {
@@ -58,14 +62,14 @@ export async function getCustomerPayments(
   params: CustomerPaymentListParams = {},
 ) {
   const { data } = await apiClient.get<CustomerPayment[]>(
-    `/companies/${companyId}/customer-payments${buildQuery(params)}`,
+    `${await customerPaymentCollectionPath(companyId)}${buildQuery(params)}`,
   );
   return extractListData(data);
 }
 
 export async function getCustomerPayment(companyId: string, paymentId: string) {
   const { data } = await apiClient.get<CustomerPayment>(
-    `/companies/${companyId}/customer-payments/${paymentId}`,
+    `${await customerPaymentCollectionPath(companyId)}/${paymentId}`,
   );
   return data;
 }
@@ -75,7 +79,7 @@ export async function createCustomerPayment(
   payload: CustomerPaymentPayload,
 ) {
   const { data } = await apiClient.post<CustomerPayment>(
-    `/companies/${companyId}/customer-payments`,
+    await customerPaymentCollectionPath(companyId),
     serializeCustomerPaymentPayload(payload),
   );
   return data;
@@ -84,9 +88,13 @@ export async function createCustomerPayment(
 export async function allocateCustomerPayment(
   paymentId: string,
   payload: CustomerPaymentAllocationPayload,
+  companyId?: string,
 ) {
+  const distributor = companyId ? await companyUsesDistributorApis(companyId) : false;
   const { data } = await apiClient.post<CustomerPayment>(
-    `/customer-payments/${paymentId}/allocate`,
+    distributor
+      ? `/companies/${companyId}/distributor/customer-payments/${paymentId}/allocate`
+      : `/customer-payments/${paymentId}/allocate`,
     serializeCustomerPaymentAllocationPayload(payload),
   );
   return data;
@@ -98,7 +106,7 @@ export async function updateCustomerPayment(
   payload: { amount: string },
 ) {
   const { data } = await apiClient.patch<CustomerPayment>(
-    `/companies/${companyId}/customer-payments/${paymentId}`,
+    `${await customerPaymentCollectionPath(companyId)}/${paymentId}`,
     { amount: serializeMoneyField(payload.amount) },
   );
   return data;

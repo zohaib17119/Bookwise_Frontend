@@ -6,15 +6,16 @@ import type {
   LoadSheetPreparePayload,
   LoadSheetPreparePreview,
 } from "@/features/load-sheets/types/load-sheet.types";
+import { loadSheetCollectionPath } from "@/features/companies/utils/document-api-prefix";
 
 export async function getLoadSheets(companyId: string) {
-  const { data } = await apiClient.get<LoadSheet[]>(`/companies/${companyId}/load-sheets`);
+  const { data } = await apiClient.get<LoadSheet[]>(await loadSheetCollectionPath(companyId));
   return extractPaginated<LoadSheet>(data);
 }
 
 export async function getLoadSheet(companyId: string, loadSheetId: string) {
   const { data } = await apiClient.get<LoadSheet>(
-    `/companies/${companyId}/load-sheets/${loadSheetId}`,
+    `${await loadSheetCollectionPath(companyId)}/${loadSheetId}`,
   );
   return data;
 }
@@ -28,14 +29,14 @@ export async function getEligibleBookings(
   if (params.includeOtherBookers) query.set("includeOtherBookers", "true");
   const qs = query.toString();
   const { data } = await apiClient.get<EligibleBooking[]>(
-    `/companies/${companyId}/load-sheets/eligible-bookings${qs ? `?${qs}` : ""}`,
+    `${await loadSheetCollectionPath(companyId)}/eligible-bookings${qs ? `?${qs}` : ""}`,
   );
   return extractListData(data);
 }
 
 export async function prepareLoadSheet(companyId: string, payload: LoadSheetPreparePayload) {
   const { data } = await apiClient.post<LoadSheetPreparePreview>(
-    `/companies/${companyId}/load-sheets/prepare`,
+    `${await loadSheetCollectionPath(companyId)}/prepare`,
     payload,
   );
   return data;
@@ -43,7 +44,7 @@ export async function prepareLoadSheet(companyId: string, payload: LoadSheetPrep
 
 export async function confirmLoadSheet(companyId: string, payload: LoadSheetPreparePayload) {
   const { data } = await apiClient.post<LoadSheet>(
-    `/companies/${companyId}/load-sheets/confirm`,
+    `${await loadSheetCollectionPath(companyId)}/confirm`,
     payload,
   );
   return data;
@@ -51,7 +52,7 @@ export async function confirmLoadSheet(companyId: string, payload: LoadSheetPrep
 
 export async function downloadLoadSheetExcel(companyId: string, loadSheetId: string) {
   const response = await apiClient.get<Blob>(
-    `/companies/${companyId}/load-sheets/${loadSheetId}/excel`,
+    `${await loadSheetCollectionPath(companyId)}/${loadSheetId}/excel`,
     { responseType: "blob" },
   );
   return response.data;

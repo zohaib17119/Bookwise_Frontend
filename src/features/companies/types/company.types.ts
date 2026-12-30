@@ -72,6 +72,7 @@ export interface CreateCompanyPayload {
   taxRegistrationNumber?: string;
   taxLabel?: string;
   companyType?: string;
+  isDistributor?: boolean;
   industry?: string;
   logoUrl?: string;
   status?: string;

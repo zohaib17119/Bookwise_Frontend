@@ -1,6 +1,7 @@
 import { apiClient } from "@/lib/api/client";
 import { extractListData, extractPaginated } from "@/lib/api/response";
 import type { Bill, BillListParams, BillLine, BillPayload } from "@/features/bills/types/bill.types";
+import { billCollectionPath } from "@/features/companies/utils/document-api-prefix";
 import { omitEmptyFields } from "@/features/shared/utils/api-payload";
 import { toDecimalString, toOptionalDecimalString } from "@/features/shared/utils/decimal-string";
 
@@ -97,33 +98,33 @@ function serializeBillPayload(payload: BillPayload): BillPayload {
 
 export async function getBills(companyId: string, params: BillListParams = {}) {
   const { data } = await apiClient.get<Bill[]>(
-    `/companies/${companyId}/bills${buildQuery(params)}`,
+    `${await billCollectionPath(companyId)}${buildQuery(params)}`,
   );
   return extractListData(data);
 }
 
 export async function getBillsPaginated(companyId: string, params: BillListParams = {}) {
   const { data } = await apiClient.get<Bill[]>(
-    `/companies/${companyId}/bills${buildQuery(params)}`,
+    `${await billCollectionPath(companyId)}${buildQuery(params)}`,
   );
   return extractPaginated<Bill>(data);
 }
 
 export async function getBill(companyId: string, billId: string) {
-  const { data } = await apiClient.get<Bill>(`/companies/${companyId}/bills/${billId}`);
+  const { data } = await apiClient.get<Bill>(`${await billCollectionPath(companyId)}/${billId}`);
   return data;
 }
 
 export async function getNextBillNumber(companyId: string) {
   const { data } = await apiClient.get<{ billNumber: string }>(
-    `/companies/${companyId}/bills/next-number`,
+    `${await billCollectionPath(companyId)}/next-number`,
   );
   return data.billNumber;
 }
 
 export async function createBill(companyId: string, payload: BillPayload) {
   const { data } = await apiClient.post<Bill>(
-    `/companies/${companyId}/bills`,
+    `${await billCollectionPath(companyId)}`,
     serializeBillPayload(payload),
   );
   return data;
@@ -131,18 +132,18 @@ export async function createBill(companyId: string, payload: BillPayload) {
 
 export async function updateBill(companyId: string, billId: string, payload: BillPayload) {
   const { data } = await apiClient.patch<Bill>(
-    `/companies/${companyId}/bills/${billId}`,
+    `${await billCollectionPath(companyId)}/${billId}`,
     serializeBillPayload(payload),
   );
   return data;
 }
 
 export async function deleteBill(companyId: string, billId: string) {
-  await apiClient.delete(`/companies/${companyId}/bills/${billId}`);
+  await apiClient.delete(`${await billCollectionPath(companyId)}/${billId}`);
 }
 
 export async function issueBill(companyId: string, billId: string) {
-  const { data } = await apiClient.post<Bill>(`/companies/${companyId}/bills/${billId}/issue`);
+  const { data } = await apiClient.post<Bill>(`${await billCollectionPath(companyId)}/${billId}/issue`);
   return data;
 }
 
@@ -152,20 +153,20 @@ export async function receiveBillGoods(
   payload?: { lines?: Array<{ billLineId: string; quantity: string }> },
 ) {
   const { data } = await apiClient.post<Bill>(
-    `/companies/${companyId}/bills/${billId}/receive-goods`,
+    `${await billCollectionPath(companyId)}/${billId}/receive-goods`,
     payload ?? {},
   );
   return data;
 }
 
 export async function voidBill(companyId: string, billId: string) {
-  const { data } = await apiClient.post<Bill>(`/companies/${companyId}/bills/${billId}/void`);
+  const { data } = await apiClient.post<Bill>(`${await billCollectionPath(companyId)}/${billId}/void`);
   return data;
 }
 
 export async function markBillTaxReported(companyId: string, billId: string) {
   const { data } = await apiClient.post<Bill>(
-    `/companies/${companyId}/bills/${billId}/mark-tax-reported`,
+    `${await billCollectionPath(companyId)}/${billId}/mark-tax-reported`,
   );
   return data;
 }

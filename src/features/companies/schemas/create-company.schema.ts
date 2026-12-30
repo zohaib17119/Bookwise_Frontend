@@ -7,29 +7,51 @@ const coaTemplateEnum = z.enum(["SERVICE", "RETAIL_OR_PRODUCT", "BOTH"], {
 export const COA_TEMPLATES = coaTemplateEnum.options;
 export type CoaTemplate = z.infer<typeof coaTemplateEnum>;
 
+const businessTypeEnum = z.enum(["SERVICE", "RETAIL_OR_PRODUCT", "BOTH", "DISTRIBUTOR"], {
+  required_error: "Please select a business type",
+});
+
+export type BusinessType = z.infer<typeof businessTypeEnum>;
+
 export const BUSINESS_TYPE_OPTIONS: {
-  value: CoaTemplate;
+  value: BusinessType;
   label: string;
   description: string;
   companyType: string;
+  coaTemplate: CoaTemplate;
+  isDistributor: boolean;
 }[] = [
   {
     value: "SERVICE",
     label: "Service-based business",
     description: "You sell time or services (no inventory).",
     companyType: "Service-based business",
+    coaTemplate: "SERVICE",
+    isDistributor: false,
   },
   {
     value: "RETAIL_OR_PRODUCT",
     label: "Sell products / retail",
     description: "You buy and sell physical goods (inventory + COGS).",
     companyType: "Product / retail business",
+    coaTemplate: "RETAIL_OR_PRODUCT",
+    isDistributor: false,
   },
   {
     value: "BOTH",
     label: "Both products and services",
     description: "You offer a mix of services and products.",
     companyType: "Products and services",
+    coaTemplate: "BOTH",
+    isDistributor: false,
+  },
+  {
+    value: "DISTRIBUTOR",
+    label: "Distributor",
+    description: "Bookers, packaging, and load sheets. Chosen once at setup.",
+    companyType: "Distributor",
+    coaTemplate: "RETAIL_OR_PRODUCT",
+    isDistributor: true,
   },
 ];
 
@@ -43,7 +65,7 @@ export const createCompanySchema = z.object({
   // Step 1 - basics & business type
   name: z.string().trim().min(2, "Company name must be at least 2 characters"),
   legalName: optionalText,
-  coaTemplate: coaTemplateEnum,
+  coaTemplate: businessTypeEnum,
   currencyCode: z
     .string()
     .trim()

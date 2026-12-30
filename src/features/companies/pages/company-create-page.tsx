@@ -102,7 +102,8 @@ export function CompanyCreatePage() {
     await createCompanyMutation.mutateAsync({
       ownerUserId: values.ownerUserId,
       name: values.name.trim(),
-      coaTemplate: values.coaTemplate,
+      coaTemplate: businessType?.coaTemplate ?? "BOTH",
+      isDistributor: businessType?.isDistributor ?? false,
       companyType: businessType?.companyType,
       legalName: cleanText(values.legalName),
       currencyCode: values.currencyCode.trim().toUpperCase(),
@@ -258,7 +259,7 @@ export function CompanyCreatePage() {
               </FormField>
 
               <FormField label="What does your business do?" error={form.formState.errors.coaTemplate?.message}>
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid gap-3 sm:grid-cols-2">
                   {BUSINESS_TYPE_OPTIONS.map((option) => (
                     <button
                       key={option.value}

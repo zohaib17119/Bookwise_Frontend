@@ -620,7 +620,7 @@ export function BillFormPage({ mode }: BillFormPageProps) {
               description: line.description,
               quantity: toDecimalString(line.quantity),
               unitCost: toDecimalString(line.unitCost),
-              ...(line.packagingLevelId
+              ...(company?.isDistributor && line.packagingLevelId
                 ? {
                     packagingLevelId: line.packagingLevelId,
                     packagingQty: toDecimalString(line.quantity),
@@ -792,7 +792,7 @@ export function BillFormPage({ mode }: BillFormPageProps) {
                 purchaseCost: item.purchaseCost,
                 preferredVendorId: item.preferredVendorId,
                 unitName: item.unitName,
-                packagingLevels: item.packagingLevels,
+                packagingLevels: company?.isDistributor ? item.packagingLevels : undefined,
               }))}
               mode="purchase"
               name={"lines"}

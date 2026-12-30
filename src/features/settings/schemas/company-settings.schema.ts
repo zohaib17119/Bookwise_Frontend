@@ -30,7 +30,6 @@ export const companySettingsSchema = z.object({
   industry: optionalString,
   logoUrl: optionalString,
   status: optionalString,
-  isDistributor: z.boolean().optional(),
 });
 
 export type CompanySettingsFormInput = z.input<typeof companySettingsSchema>;

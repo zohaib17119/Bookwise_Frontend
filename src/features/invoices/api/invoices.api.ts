@@ -6,6 +6,7 @@ import type {
   InvoiceListParams,
   InvoicePayload,
 } from "@/features/invoices/types/invoice.types";
+import { invoiceCollectionPath } from "@/features/companies/utils/document-api-prefix";
 import { omitEmptyFields, serializeDocumentLineMoney } from "@/features/shared/utils/api-payload";
 import { toOptionalDecimalString } from "@/features/shared/utils/decimal-string";
 
@@ -104,28 +105,28 @@ function serializeInvoicePayload(payload: InvoicePayload): InvoicePayload {
 
 export async function getInvoices(companyId: string, params: InvoiceListParams = {}) {
   const { data } = await apiClient.get<Invoice[]>(
-    `/companies/${companyId}/invoices${buildQuery(params)}`,
+    `${await invoiceCollectionPath(companyId)}${buildQuery(params)}`,
   );
   return extractListData(data);
 }
 
 export async function getInvoicesPaginated(companyId: string, params: InvoiceListParams = {}) {
   const { data } = await apiClient.get<Invoice[]>(
-    `/companies/${companyId}/invoices${buildQuery(params)}`,
+    `${await invoiceCollectionPath(companyId)}${buildQuery(params)}`,
   );
   return extractPaginated<Invoice>(data);
 }
 
 export async function getInvoice(companyId: string, invoiceId: string) {
   const { data } = await apiClient.get<Invoice>(
-    `/companies/${companyId}/invoices/${invoiceId}`,
+    `${await invoiceCollectionPath(companyId)}/${invoiceId}`,
   );
   return data;
 }
 
 export async function createInvoice(companyId: string, payload: InvoicePayload) {
   const { data } = await apiClient.post<Invoice>(
-    `/companies/${companyId}/invoices`,
+    await invoiceCollectionPath(companyId),
     serializeInvoicePayload(payload),
   );
   return data;
@@ -137,7 +138,7 @@ export async function updateInvoice(
   payload: InvoicePayload,
 ) {
   const { data } = await apiClient.patch<Invoice>(
-    `/companies/${companyId}/invoices/${invoiceId}`,
+    `${await invoiceCollectionPath(companyId)}/${invoiceId}`,
     serializeInvoicePayload(payload),
   );
   return data;
@@ -150,33 +151,33 @@ export async function patchInvoiceSalesPerson(
   salesPersonId: string,
 ) {
   const { data } = await apiClient.patch<Invoice>(
-    `/companies/${companyId}/invoices/${invoiceId}`,
+    `${await invoiceCollectionPath(companyId)}/${invoiceId}`,
     omitEmptyFields({ salesPersonId: salesPersonId || undefined }),
   );
   return data;
 }
 
 export async function deleteInvoice(companyId: string, invoiceId: string) {
-  await apiClient.delete(`/companies/${companyId}/invoices/${invoiceId}`);
+  await apiClient.delete(`${await invoiceCollectionPath(companyId)}/${invoiceId}`);
 }
 
 export async function sendInvoice(companyId: string, invoiceId: string) {
   const { data } = await apiClient.post<Invoice>(
-    `/companies/${companyId}/invoices/${invoiceId}/send`,
+    `${await invoiceCollectionPath(companyId)}/${invoiceId}/send`,
   );
   return data;
 }
 
 export async function markInvoiceTaxReported(companyId: string, invoiceId: string) {
   const { data } = await apiClient.post<Invoice>(
-    `/companies/${companyId}/invoices/${invoiceId}/mark-tax-reported`,
+    `${await invoiceCollectionPath(companyId)}/${invoiceId}/mark-tax-reported`,
   );
   return data;
 }
 
 export async function revertInvoiceToDraft(companyId: string, invoiceId: string) {
   const { data } = await apiClient.post<Invoice>(
-    `/companies/${companyId}/invoices/${invoiceId}/revert-to-draft`,
+    `${await invoiceCollectionPath(companyId)}/${invoiceId}/revert-to-draft`,
   );
   return data;
 }
@@ -273,7 +274,7 @@ export async function retryInvoiceFbrSubmit(
 
 export async function getNextInvoiceNumber(companyId: string) {
   const { data } = await apiClient.get<{ nextNumber: number }>(
-    `/companies/${companyId}/invoices/next-number`,
+    `${await invoiceCollectionPath(companyId)}/next-number`,
   );
   return data;
 }

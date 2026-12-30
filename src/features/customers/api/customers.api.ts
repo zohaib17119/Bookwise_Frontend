@@ -1,5 +1,6 @@
 import { apiClient } from "@/lib/api/client";
 import { extractListData, extractPaginated } from "@/lib/api/response";
+import { customerListPath } from "@/features/companies/utils/document-api-prefix";
 import type {
   Customer,
   CustomerListParams,
@@ -18,14 +19,14 @@ function buildQuery(params: CustomerListParams) {
 
 export async function getCustomers(companyId: string, params: CustomerListParams = {}) {
   const { data } = await apiClient.get<Customer[]>(
-    `/companies/${companyId}/customers${buildQuery(params)}`,
+    `${await customerListPath(companyId)}${buildQuery(params)}`,
   );
   return extractListData(data);
 }
 
 export async function getCustomersPaginated(companyId: string, params: CustomerListParams = {}) {
   const { data } = await apiClient.get<Customer[]>(
-    `/companies/${companyId}/customers${buildQuery(params)}`,
+    `${await customerListPath(companyId)}${buildQuery(params)}`,
   );
   return extractPaginated<Customer>(data);
 }

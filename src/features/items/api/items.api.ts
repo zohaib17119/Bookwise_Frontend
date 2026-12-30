@@ -1,6 +1,7 @@
 import { apiClient } from "@/lib/api/client";
 import { extractListData, extractPaginated } from "@/lib/api/response";
 import type { Item, ItemListParams, ItemPayload } from "@/features/items/types/item.types";
+import { itemListPath } from "@/features/companies/utils/document-api-prefix";
 
 function buildQuery(params: ItemListParams) {
   const query = new URLSearchParams();
@@ -20,14 +21,14 @@ function buildQuery(params: ItemListParams) {
 
 export async function getItems(companyId: string, params: ItemListParams = {}) {
   const { data } = await apiClient.get<Item[]>(
-    `/companies/${companyId}/items${buildQuery(params)}`,
+    `${await itemListPath(companyId)}${buildQuery(params)}`,
   );
   return extractListData(data);
 }
 
 export async function getItemsPaginated(companyId: string, params: ItemListParams = {}) {
   const { data } = await apiClient.get<Item[]>(
-    `/companies/${companyId}/items${buildQuery(params)}`,
+    `${await itemListPath(companyId)}${buildQuery(params)}`,
   );
   return extractPaginated<Item>(data);
 }
