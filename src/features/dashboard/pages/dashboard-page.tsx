@@ -236,6 +236,28 @@ export function DashboardPage() {
           tone="blue"
           value={`${formatPercent(metrics?.profitMargin ?? 0)}%`}
         />
+        {company?.isDistributor ? (
+          <>
+            <DashboardKpiCard
+              badgeLabel="This period"
+              changePercent={null}
+              icon={Receipt}
+              isLoading={isLoading}
+              title="Damage discount total"
+              tone="red"
+              value={formatCurrency(metrics?.damageDiscountTotal ?? 0, displayCurrency)}
+            />
+            <DashboardKpiCard
+              badgeLabel="Unclaimed"
+              changePercent={null}
+              icon={Wallet}
+              isLoading={isLoading}
+              title="Damage discount in hand"
+              tone="blue"
+              value={formatCurrency(metrics?.damageDiscountInHand ?? 0, displayCurrency)}
+            />
+          </>
+        ) : null}
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">

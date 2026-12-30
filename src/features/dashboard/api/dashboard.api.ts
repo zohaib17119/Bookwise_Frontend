@@ -78,6 +78,10 @@ function parseDashboardResponse(raw: Record<string, unknown>): DashboardOverview
       cashBalance: parseNumber(metrics.cashBalance),
       accountsReceivable: parseNumber(metrics.accountsReceivable),
       accountsPayable: parseNumber(metrics.accountsPayable),
+      damageDiscountTotal:
+        metrics.damageDiscountTotal === undefined ? undefined : parseNumber(metrics.damageDiscountTotal),
+      damageDiscountInHand:
+        metrics.damageDiscountInHand === undefined ? undefined : parseNumber(metrics.damageDiscountInHand),
       taxBalances: {
         salesTaxPayable: parseNumber(taxBalances.salesTaxPayable),
         salesTaxReceivable: parseNumber(taxBalances.salesTaxReceivable),

@@ -19,6 +19,8 @@ export interface DashboardMetrics extends DashboardMetricsSnapshot {
   cashBalance: number;
   accountsReceivable: number;
   accountsPayable: number;
+  damageDiscountTotal?: number;
+  damageDiscountInHand?: number;
   taxBalances?: {
     salesTaxPayable: number | string;
     salesTaxReceivable: number | string;

@@ -37,6 +37,7 @@ import {
   useSubmitInvoiceFbrSync,
 } from "@/features/invoices/hooks/use-invoices";
 import { useSalesPersons } from "@/features/sales-persons/hooks/use-sales-persons";
+import { useInvoiceDamageDiscount, useInvoiceReturnHistory } from "@/features/load-sheets/hooks/use-load-sheets";
 import { Select } from "@/components/ui/select";
 import { getApiErrorMessage } from "@/lib/api/error";
 import { canManageEntity, canViewEntity } from "@/features/permissions/utils/module-permissions";
@@ -70,6 +71,16 @@ export function InvoiceDetailPage() {
     fbrDi?: FbrDiAttemptEvidence | null;
   } | null>(null);
   const invoiceQuery = useInvoice(companyId, invoiceId ?? null);
+  const returnHistoryQuery = useInvoiceReturnHistory(
+    companyId,
+    invoiceId,
+    Boolean(company?.isDistributor),
+  );
+  const damageDiscountQuery = useInvoiceDamageDiscount(
+    companyId,
+    invoiceId,
+    Boolean(company?.isDistributor),
+  );
   const remainingDcQuery = useDeliveryChallanRemaining(
     companyId,
     invoiceId ?? null,
@@ -752,6 +763,66 @@ export function InvoiceDetailPage() {
             />
           </DocumentDetailsSection>
 
+          {company?.isDistributor && (returnHistoryQuery.data?.length ?? 0) > 0 ? (
+            <DocumentDetailsSection title="Return history">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-left text-slate-500">
+                    <th className="py-2">Booker</th>
+                    <th className="py-2">Item</th>
+                    <th className="py-2">Ordered</th>
+                    <th className="py-2">Returned</th>
+                    <th className="py-2">Delivered</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {returnHistoryQuery.data!.map((row) => (
+                    <tr className="border-b" key={`${row.invoiceLineId}-${row.itemName}`}>
+                      <td className="py-2">{row.bookerName ?? "—"}</td>
+                      <td className="py-2">{row.itemName}</td>
+                      <td className="py-2">
+                        {row.orderedQtyBase} · {row.orderedAmount}
+                      </td>
+                      <td className="py-2">
+                        {row.returnedQtyBase} · {row.returnedAmount}
+                      </td>
+                      <td className="py-2">
+                        {row.deliveredQtyBase} · {row.deliveredAmount}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </DocumentDetailsSection>
+          ) : null}
+
+          {company?.isDistributor && damageDiscountQuery.data ? (
+            <DocumentDetailsSection title="Damage discount">
+              <p className="mb-3 text-sm">
+                Sale total stays {invoice.total}. Damage discount {damageDiscountQuery.data.amount}. Cash
+                paid {invoice.amountPaid}. Amount due {invoice.amountDue}.
+              </p>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-left text-slate-500">
+                    <th className="py-2">Vendor</th>
+                    <th className="py-2">Amount</th>
+                    <th className="py-2">Claimed</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {damageDiscountQuery.data.vendorSplits.map((split) => (
+                    <tr className="border-b" key={split.vendorId}>
+                      <td className="py-2">{split.vendorName ?? split.vendorId}</td>
+                      <td className="py-2">{split.amount}</td>
+                      <td className="py-2">{split.claimedAmount}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </DocumentDetailsSection>
+          ) : null}
+
           {!isAdjustmentNote ? (
             <DocumentDetailsSection title="Delivery challans">
               {(invoice.deliveryChallans?.length ?? 0) === 0 ? (
@@ -859,6 +930,13 @@ export function InvoiceDetailPage() {
             )}
           />
           <AmountSummaryCard amount={invoice.amountPaid} currencyCode={documentCurrency} label="Amount paid" />
+          {Number(invoice.damageDiscountAmount ?? 0) > 0 ? (
+            <AmountSummaryCard
+              amount={invoice.damageDiscountAmount}
+              currencyCode={documentCurrency}
+              label="Damage discount"
+            />
+          ) : null}
           <AmountSummaryCard amount={invoice.amountDue} currencyCode={documentCurrency} label="Amount due" />
         </div>
       </div>

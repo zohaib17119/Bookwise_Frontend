@@ -3,6 +3,8 @@ export interface ReportFilterParams {
   toDate?: string;
   asOfDate?: string;
   accountId?: string;
+  vendorId?: string;
+  supplierMemberId?: string;
   postedOnly?: boolean;
 }
 

@@ -1,10 +1,14 @@
 import { apiClient } from "@/lib/api/client";
 import { extractListData, extractPaginated } from "@/lib/api/response";
 import type {
+  CloseLoadSheetPayload,
   EligibleBooking,
   LoadSheet,
+  LoadSheetClosingPreview,
   LoadSheetPreparePayload,
   LoadSheetPreparePreview,
+  LoadSheetDamageDiscount,
+  LoadSheetReturnAllocation,
 } from "@/features/load-sheets/types/load-sheet.types";
 import { loadSheetCollectionPath } from "@/features/companies/utils/document-api-prefix";
 
@@ -46,6 +50,39 @@ export async function confirmLoadSheet(companyId: string, payload: LoadSheetPrep
   const { data } = await apiClient.post<LoadSheet>(
     `${await loadSheetCollectionPath(companyId)}/confirm`,
     payload,
+  );
+  return data;
+}
+
+export async function getLoadSheetClosing(companyId: string, loadSheetId: string) {
+  const { data } = await apiClient.get<LoadSheetClosingPreview>(
+    `${await loadSheetCollectionPath(companyId)}/${loadSheetId}/closing`,
+  );
+  return data;
+}
+
+export async function closeLoadSheet(
+  companyId: string,
+  loadSheetId: string,
+  payload: CloseLoadSheetPayload,
+) {
+  const { data } = await apiClient.post<LoadSheetClosingPreview>(
+    `${await loadSheetCollectionPath(companyId)}/${loadSheetId}/close`,
+    payload,
+  );
+  return data;
+}
+
+export async function getInvoiceReturnHistory(companyId: string, invoiceId: string) {
+  const { data } = await apiClient.get<LoadSheetReturnAllocation[]>(
+    `/companies/${companyId}/distributor/invoices/${invoiceId}/returns`,
+  );
+  return extractListData(data);
+}
+
+export async function getInvoiceDamageDiscount(companyId: string, invoiceId: string) {
+  const { data } = await apiClient.get<LoadSheetDamageDiscount | null>(
+    `/companies/${companyId}/distributor/invoices/${invoiceId}/damage-discount`,
   );
   return data;
 }

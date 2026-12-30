@@ -1,13 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  closeLoadSheet,
   confirmLoadSheet,
   downloadLoadSheetExcel,
   getEligibleBookings,
+  getInvoiceDamageDiscount,
+  getInvoiceReturnHistory,
   getLoadSheet,
+  getLoadSheetClosing,
   getLoadSheets,
   prepareLoadSheet,
 } from "@/features/load-sheets/api/load-sheets.api";
-import type { LoadSheetPreparePayload } from "@/features/load-sheets/types/load-sheet.types";
+import type {
+  CloseLoadSheetPayload,
+  LoadSheetPreparePayload,
+} from "@/features/load-sheets/types/load-sheet.types";
 
 export function useLoadSheets(companyId?: string) {
   return useQuery({
@@ -50,6 +57,45 @@ export function useConfirmLoadSheet(companyId?: string) {
       void queryClient.invalidateQueries({ queryKey: ["companies", companyId, "load-sheets"] });
       void queryClient.invalidateQueries({ queryKey: ["companies", companyId, "invoices"] });
     },
+  });
+}
+
+export function useLoadSheetClosing(companyId?: string, loadSheetId?: string) {
+  return useQuery({
+    queryKey: ["companies", companyId, "load-sheets", loadSheetId, "closing"],
+    queryFn: () => getLoadSheetClosing(companyId!, loadSheetId!),
+    enabled: Boolean(companyId && loadSheetId),
+  });
+}
+
+export function useCloseLoadSheet(companyId?: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ loadSheetId, payload }: { loadSheetId: string; payload: CloseLoadSheetPayload }) =>
+      closeLoadSheet(companyId!, loadSheetId, payload),
+    onSuccess: (_data, vars) => {
+      void queryClient.invalidateQueries({ queryKey: ["companies", companyId, "load-sheets"] });
+      void queryClient.invalidateQueries({ queryKey: ["companies", companyId, "invoices"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["companies", companyId, "load-sheets", vars.loadSheetId],
+      });
+    },
+  });
+}
+
+export function useInvoiceReturnHistory(companyId?: string, invoiceId?: string, enabled = true) {
+  return useQuery({
+    queryKey: ["companies", companyId, "invoices", invoiceId, "returns"],
+    queryFn: () => getInvoiceReturnHistory(companyId!, invoiceId!),
+    enabled: Boolean(companyId && invoiceId && enabled),
+  });
+}
+
+export function useInvoiceDamageDiscount(companyId?: string, invoiceId?: string, enabled = true) {
+  return useQuery({
+    queryKey: ["companies", companyId, "invoices", invoiceId, "damage-discount"],
+    queryFn: () => getInvoiceDamageDiscount(companyId!, invoiceId!),
+    enabled: Boolean(companyId && invoiceId && enabled),
   });
 }
 

@@ -54,6 +54,7 @@ import { SalesPersonsPage } from "@/features/sales-persons/pages/sales-persons-p
 import { LoadSheetsPage } from "@/features/load-sheets/pages/load-sheets-page";
 import { LoadSheetPreparePage } from "@/features/load-sheets/pages/load-sheet-prepare-page";
 import { LoadSheetDetailPage } from "@/features/load-sheets/pages/load-sheet-detail-page";
+import { LoadSheetClosePage } from "@/features/load-sheets/pages/load-sheet-close-page";
 import { AcceptInvitePage } from "@/features/invites/pages/accept-invite-page";
 import { ItemsPage } from "@/features/items/pages/items-page";
 import { HsCodesPage } from "@/features/items/pages/hs-codes-page";
@@ -76,6 +77,9 @@ import { GeneralLedgerPage } from "@/features/reports/pages/general-ledger-page"
 import { ProfitAndLossPage } from "@/features/reports/pages/profit-and-loss-page";
 import { ReportsHomePage } from "@/features/reports/pages/reports-home-page";
 import { TrialBalancePage } from "@/features/reports/pages/trial-balance-page";
+import { VendorLedgerPage } from "@/features/reports/pages/vendor-ledger-page";
+import { SupplierLedgerPage } from "@/features/reports/pages/supplier-ledger-page";
+import { DamageDiscountPage } from "@/features/reports/pages/damage-discount-page";
 import { AccountingSettingsPage } from "@/features/settings/pages/accounting-settings-page";
 import { OpeningBalancesPage } from "@/features/settings/pages/opening-balances-page";
 import { CompanySettingsPage } from "@/features/settings/pages/company-settings-page";
@@ -172,6 +176,7 @@ const router = createBrowserRouter([
                   { path: "load-sheets", element: <LoadSheetsPage /> },
                   { path: "load-sheets/prepare", element: <LoadSheetPreparePage /> },
                   { path: "load-sheets/:loadSheetId", element: <LoadSheetDetailPage /> },
+                  { path: "load-sheets/:loadSheetId/close", element: <LoadSheetClosePage /> },
                   { path: "bills", element: <BillsPage /> },
                   { path: "bills/new", element: <BillFormPage mode="create" /> },
                   { path: "bills/:billId", element: <BillDetailPage /> },
@@ -198,6 +203,9 @@ const router = createBrowserRouter([
                   { path: "reports/balance-sheet", element: <BalanceSheetPage /> },
                   { path: "reports/accounts-receivable-aging", element: <ArAgingPage /> },
                   { path: "reports/accounts-payable-aging", element: <ApAgingPage /> },
+                  { path: "reports/vendor-ledger", element: <VendorLedgerPage /> },
+                  { path: "reports/supplier-ledger", element: <SupplierLedgerPage /> },
+                  { path: "reports/damage-discount", element: <DamageDiscountPage /> },
                   { path: "tax", element: <Navigate replace to="rates" relative="path" /> },
                   { path: "tax/rates", element: <TaxRatesPage /> },
                   { path: "tax/codes", element: <TaxCodesPage /> },

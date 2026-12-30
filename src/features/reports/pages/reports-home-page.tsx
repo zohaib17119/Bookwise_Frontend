@@ -11,14 +11,21 @@ const reportLinks = [
   { segment: "accounts-payable-aging", label: "A/P Aging", description: "Analyze vendor obligations by aging bucket." },
 ];
 
+const distributorReportLinks = [
+  { segment: "vendor-ledger", label: "Vendor Ledger", description: "Vendor-wise bills, payments, and running balance by date." },
+  { segment: "supplier-ledger", label: "Supplier Ledger", description: "Supplier advances kept from load sheet cash, with month-end totals." },
+  { segment: "damage-discount", label: "Damage Discount", description: "Customer damage discounts, vendor splits, and claimed versus in-hand amounts." },
+];
+
 export function ReportsHomePage() {
-  const { companyId } = useActiveCompany();
+  const { companyId, company } = useActiveCompany();
+  const links = company?.isDistributor ? [...reportLinks, ...distributorReportLinks] : reportLinks;
 
   return (
     <ReportPageLayout
       content={
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {reportLinks.map((report) => (
+          {links.map((report) => (
             <Link
               className="surface block p-5 transition hover:border-primary/40 hover:shadow-sm"
               key={report.segment}

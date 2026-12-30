@@ -17,6 +17,8 @@ function buildQuery(params: ReportFilterParams) {
   if (params.toDate) query.set("toDate", params.toDate);
   if (params.asOfDate) query.set("asOfDate", params.asOfDate);
   if (params.accountId) query.set("accountId", params.accountId);
+  if (params.vendorId) query.set("vendorId", params.vendorId);
+  if (params.supplierMemberId) query.set("supplierMemberId", params.supplierMemberId);
   if (params.postedOnly !== undefined) query.set("postedOnly", String(params.postedOnly));
   const serialized = query.toString();
   return serialized ? `?${serialized}` : "";
@@ -242,3 +244,125 @@ export const getApAgingReport = (companyId: string, params: ReportFilterParams) 
   getReport(companyId, "accounts-payable-aging", params, (p) =>
     transformAging(p, "vendorSummaries", "vendorName"),
   );
+
+export type VendorLedgerRow = {
+  date: string;
+  kind: string;
+  reference: string;
+  credit: string;
+  debit: string;
+  balance: string;
+};
+
+export type VendorLedgerReportResult = {
+  vendorId: string;
+  vendorName: string;
+  openingBalance: string;
+  closingBalance: string;
+  currencyCode?: string | null;
+  rows: VendorLedgerRow[];
+};
+
+export type SupplierLedgerRow = {
+  date: string;
+  kind: string;
+  reference: string;
+  notes?: string | null;
+  advance: string;
+  recovery: string;
+  balance: string;
+};
+
+export type SupplierLedgerReportResult = {
+  supplierMemberId: string;
+  supplierName: string;
+  openingBalance: string;
+  closingBalance: string;
+  monthAdvanceTotal: string;
+  currencyCode?: string | null;
+  rows: SupplierLedgerRow[];
+};
+
+export async function getSupplierLedgerReport(
+  companyId: string,
+  params: ReportFilterParams,
+): Promise<SupplierLedgerReportResult> {
+  const response = await apiClient.get<unknown>(
+    `/companies/${companyId}/reports/supplier-ledger${buildQuery(params)}`,
+  );
+  const body = response.data as Record<string, unknown>;
+  const payload = (body?.data ?? body) as Record<string, unknown>;
+  return {
+    supplierMemberId: String(payload.supplierMemberId ?? ""),
+    supplierName: String(payload.supplierName ?? ""),
+    openingBalance: String(payload.openingBalance ?? "0.00"),
+    closingBalance: String(payload.closingBalance ?? "0.00"),
+    monthAdvanceTotal: String(payload.monthAdvanceTotal ?? "0.00"),
+    currencyCode: (payload.currencyCode as string | null) ?? null,
+    rows: Array.isArray(payload.rows) ? (payload.rows as SupplierLedgerRow[]) : [],
+  };
+}
+
+export async function getVendorLedgerReport(
+  companyId: string,
+  params: ReportFilterParams,
+): Promise<VendorLedgerReportResult> {
+  const response = await apiClient.get<unknown>(
+    `/companies/${companyId}/reports/vendor-ledger${buildQuery(params)}`,
+  );
+  const body = response.data as Record<string, unknown>;
+  const payload = (body?.data ?? body) as Record<string, unknown>;
+  return {
+    vendorId: String(payload.vendorId ?? ""),
+    vendorName: String(payload.vendorName ?? ""),
+    openingBalance: String(payload.openingBalance ?? "0.00"),
+    closingBalance: String(payload.closingBalance ?? "0.00"),
+    currencyCode: (payload.currencyCode as string | null) ?? null,
+    rows: Array.isArray(payload.rows) ? (payload.rows as VendorLedgerRow[]) : [],
+  };
+}
+
+export type DamageDiscountReportRow = {
+  date: string;
+  customerId: string;
+  customerName: string;
+  invoiceId: string;
+  invoiceNumber: string;
+  amount: string;
+  claimedAmount: string;
+  inHandAmount: string;
+  vendorSplits: Array<{
+    vendorId: string;
+    vendorName: string;
+    amount: string;
+    claimedAmount: string;
+    inHandAmount: string;
+  }>;
+};
+
+export type DamageDiscountReportResult = {
+  currencyCode?: string | null;
+  totals: { amount: string; claimedAmount: string; inHandAmount: string };
+  rows: DamageDiscountReportRow[];
+};
+
+export async function getDamageDiscountReport(
+  companyId: string,
+  params: ReportFilterParams,
+): Promise<DamageDiscountReportResult> {
+  const response = await apiClient.get<unknown>(
+    `/companies/${companyId}/reports/damage-discount${buildQuery(params)}`,
+  );
+  const body = response.data as Record<string, unknown>;
+  const payload = (body?.data ?? body) as Record<string, unknown>;
+  const totals = (payload.totals ?? {}) as Record<string, unknown>;
+  return {
+    currencyCode: (payload.currencyCode as string | null) ?? null,
+    totals: {
+      amount: String(totals.amount ?? "0.00"),
+      claimedAmount: String(totals.claimedAmount ?? "0.00"),
+      inHandAmount: String(totals.inHandAmount ?? "0.00"),
+    },
+    rows: Array.isArray(payload.rows) ? (payload.rows as DamageDiscountReportRow[]) : [],
+  };
+}

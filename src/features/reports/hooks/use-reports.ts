@@ -6,6 +6,9 @@ import {
   getGeneralLedgerReport,
   getProfitAndLossReport,
   getTrialBalanceReport,
+  getVendorLedgerReport,
+  getSupplierLedgerReport,
+  getDamageDiscountReport,
 } from "@/features/reports/api/reports.api";
 import type { ReportFilterParams } from "@/features/reports/types/report.types";
 
@@ -53,6 +56,30 @@ export function useApAgingReport(companyId: string | undefined, params: ReportFi
   return useQuery({
     queryKey: ["companies", companyId, "reports", "ap-aging", params],
     queryFn: () => getApAgingReport(companyId!, params),
+    enabled: Boolean(companyId),
+  });
+}
+
+export function useVendorLedgerReport(companyId: string | undefined, params: ReportFilterParams) {
+  return useQuery({
+    queryKey: ["companies", companyId, "reports", "vendor-ledger", params],
+    queryFn: () => getVendorLedgerReport(companyId!, params),
+    enabled: Boolean(companyId && params.vendorId),
+  });
+}
+
+export function useSupplierLedgerReport(companyId: string | undefined, params: ReportFilterParams) {
+  return useQuery({
+    queryKey: ["companies", companyId, "reports", "supplier-ledger", params],
+    queryFn: () => getSupplierLedgerReport(companyId!, params),
+    enabled: Boolean(companyId && params.supplierMemberId),
+  });
+}
+
+export function useDamageDiscountReport(companyId: string | undefined, params: ReportFilterParams) {
+  return useQuery({
+    queryKey: ["companies", companyId, "reports", "damage-discount", params],
+    queryFn: () => getDamageDiscountReport(companyId!, params),
     enabled: Boolean(companyId),
   });
 }

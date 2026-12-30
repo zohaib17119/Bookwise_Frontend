@@ -37,7 +37,8 @@ function mapAllocationRow(allocation: BillPaymentAllocation) {
 
 export function BillPaymentDetailPage() {
   const { paymentId, companyId } = useParams();
-  const { permissions } = useActiveCompany();
+  const { permissions, company } = useActiveCompany();
+  const isDistributor = Boolean(company?.isDistributor);
   const paymentQuery = useBillPayment(companyId, paymentId ?? null);
   const unallocateMutation = useUnallocateBillPayment(companyId);
   const updateMutation = useUpdateBillPayment(companyId);
@@ -160,6 +161,14 @@ export function BillPaymentDetailPage() {
                 label: "Amount",
                 value: formatCurrency(payment.amount ?? "0", currency),
               },
+              ...(isDistributor
+                ? [
+                    {
+                      label: "Damage claim",
+                      value: formatCurrency(payment.damageClaimAmount ?? "0", currency),
+                    },
+                  ]
+                : []),
               {
                 label: "Unapplied amount",
                 value: formatCurrency(payment.unappliedAmount ?? "0", currency),
@@ -183,7 +192,13 @@ export function BillPaymentDetailPage() {
 
       {canManage ? (
         <div className="surface space-y-6 p-6">
-          {hasUnapplied ? (
+          {isDistributor ? (
+            <p className="text-sm text-muted-foreground">
+              Allocations are automatic. Oldest open bills are paid first; leftover stays as vendor
+              advance.
+            </p>
+          ) : null}
+          {!isDistributor && hasUnapplied ? (
             <div>
               <h3 className="text-sm font-semibold">Apply unapplied amount</h3>
               <p className="mt-1 text-sm text-muted-foreground">
@@ -312,6 +327,7 @@ export function BillPaymentDetailPage() {
             ) : null}
           </div>
 
+          {isDistributor ? null : (
           <div>
             <h3 className="text-sm font-semibold">Unallocate a bill</h3>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -364,6 +380,7 @@ export function BillPaymentDetailPage() {
               <p className="mt-2 text-sm text-destructive">{unallocateMutation.error.message}</p>
             ) : null}
           </div>
+          )}
         </div>
       ) : null}
     </PageContainer>

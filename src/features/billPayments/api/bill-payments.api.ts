@@ -34,6 +34,7 @@ function serializeBillPaymentPayload(payload: BillPaymentPayload): BillPaymentPa
       exchangeRate: payload.exchangeRate || undefined,
       notes: payload.notes || undefined,
       paymentAccountId: payload.paymentAccountId || undefined,
+      damageClaimAmount: payload.damageClaimAmount || undefined,
     }),
     ...(payload.allocations?.length
       ? {
@@ -65,6 +66,13 @@ export async function getBillPayments(
     `${await billPaymentCollectionPath(companyId)}${buildQuery(params)}`,
   );
   return extractListData(data);
+}
+
+export async function getVendorDamageInHand(companyId: string, vendorId: string) {
+  const { data } = await apiClient.get<{ vendorId: string; inHand: string }>(
+    `/companies/${companyId}/distributor/vendors/${vendorId}/damage-in-hand`,
+  );
+  return data;
 }
 
 export async function getBillPayment(companyId: string, paymentId: string) {

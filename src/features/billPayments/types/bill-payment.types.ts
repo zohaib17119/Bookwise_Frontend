@@ -28,6 +28,7 @@ export interface BillPayment {
   paymentMethod: string;
   referenceNumber?: string | null;
   amount: string | number;
+  damageClaimAmount?: string | number | null;
   unappliedAmount?: string | number | null;
   currencyCode?: string | null;
   notes?: string | null;
@@ -46,6 +47,7 @@ export interface BillPaymentPayload {
   currencyCode?: string;
   exchangeRate?: string;
   amount: string;
+  damageClaimAmount?: string;
   notes?: string;
   paymentAccountId?: string;
   allocations?: Array<{

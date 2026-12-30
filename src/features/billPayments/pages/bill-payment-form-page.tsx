@@ -21,6 +21,7 @@ import { isCashLikeAccount } from "@/features/accounts/utils/cash-like";
 import { useDefaultAccountMapping } from "@/features/settings/hooks/use-default-account-mapping";
 import {
   useCreateBillPayment,
+  useVendorDamageInHand,
 } from "@/features/billPayments/hooks/use-bill-payments";
 import {
   billPaymentSchema,
@@ -46,8 +47,10 @@ export function BillPaymentFormPage() {
   const accountsQuery = useAccountOptions(companyId);
   const mappingQuery = useDefaultAccountMapping(companyId);
   const createMutation = useCreateBillPayment(companyId);
+  const [damageClaimAmount, setDamageClaimAmount] = useState("");
   const canManage = canManageEntity(permissions, "bill_payments");
   const currencyCode = company?.baseCurrencyCode ?? company?.currencyCode ?? "USD";
+  const isDistributor = Boolean(company?.isDistributor);
   const form = useForm<BillPaymentFormInput, undefined, BillPaymentFormValues>({
     resolver: zodResolver(billPaymentSchema),
     mode: "onSubmit",
@@ -63,6 +66,8 @@ export function BillPaymentFormPage() {
     },
   });
   const selectedVendorId = form.watch("vendorId");
+  const damageInHandQuery = useVendorDamageInHand(companyId, selectedVendorId || undefined, Boolean(company?.isDistributor));
+  const selectedVendor = (vendorsQuery.data ?? []).find((vendor) => vendor.id === selectedVendorId);
   const cashAccounts = useMemo(
     () => (accountsQuery.data ?? []).filter((account) => account.isActive && isCashLikeAccount(account)),
     [accountsQuery.data],
@@ -127,7 +132,7 @@ export function BillPaymentFormPage() {
   );
 
   useEffect(() => {
-    if (!presetBillId || preAllocatedBillIdRef.current === presetBillId) {
+    if (isDistributor || !presetBillId || preAllocatedBillIdRef.current === presetBillId) {
       return;
     }
     const target = allocationDocuments.find((document) => document.id === presetBillId);
@@ -137,7 +142,7 @@ export function BillPaymentFormPage() {
     }
     preAllocatedBillIdRef.current = presetBillId;
     setAllocations((current) => ({ ...current, [presetBillId]: Number(toMoneyString(due)) }));
-  }, [allocationDocuments, presetBillId]);
+  }, [allocationDocuments, isDistributor, presetBillId]);
 
   const allocatedTotal = getAllocatedTotal(
     Object.entries(allocations).map(([documentId, allocatedAmount]) => ({
@@ -156,7 +161,11 @@ export function BillPaymentFormPage() {
       header={
         <PageHeader
           actions={<Button asChild variant="ghost"><Link to={`/app/company/${companyId}/bill-payments`}>Back to bill payments</Link></Button>}
-          description="Record a vendor payment and optionally allocate it across open bills."
+          description={
+            isDistributor
+              ? "Pay the vendor a lump sum. Oldest open bills are settled automatically."
+              : "Record a vendor payment and optionally allocate it across open bills."
+          }
           eyebrow="Payables"
           title="Record bill payment"
         />
@@ -165,18 +174,33 @@ export function BillPaymentFormPage() {
       <form
         className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]"
         onSubmit={form.handleSubmit(async (values) => {
-          const validationErrors = validateAllocations({
-            paymentAmount: values.amount,
-            allocations,
-            documents: allocationDocuments,
-          });
+          if (!isDistributor) {
+            const validationErrors = validateAllocations({
+              paymentAmount: values.amount,
+              allocations,
+              documents: allocationDocuments,
+            });
 
-          if (validationErrors.length) {
-            setAllocationError(validationErrors[0]);
-            return;
+            if (validationErrors.length) {
+              setAllocationError(validationErrors[0]);
+              return;
+            }
           }
 
           setAllocationError(null);
+
+          if (isDistributor) {
+            const claim = parseMoney(damageClaimAmount || 0);
+            const inHand = parseMoney(damageInHandQuery.data?.inHand ?? 0);
+            if (claim < 0) {
+              setAllocationError("Damage claim cannot be negative.");
+              return;
+            }
+            if (claim - inHand > 0.009) {
+              setAllocationError(`Damage claim cannot exceed in-hand damage of ${toMoneyString(inHand)}.`);
+              return;
+            }
+          }
 
           const nonZeroAllocations = Object.entries(allocations)
             .filter(([, amount]) => parseMoney(amount) > 0)
@@ -192,8 +216,12 @@ export function BillPaymentFormPage() {
             paymentAccountId: values.paymentAccountId || undefined,
             referenceNumber: values.referenceNumber || undefined,
             amount: toMoneyDecimalString(values.amount),
+            damageClaimAmount:
+              isDistributor && parseMoney(damageClaimAmount || 0) > 0
+                ? toMoneyDecimalString(damageClaimAmount)
+                : undefined,
             notes: values.notes || undefined,
-            ...(nonZeroAllocations.length ? { allocations: nonZeroAllocations } : {}),
+            ...(!isDistributor && nonZeroAllocations.length ? { allocations: nonZeroAllocations } : {}),
           });
 
           navigate(`/app/company/${companyId}/bill-payments/${payment.id}`);
@@ -246,41 +274,79 @@ export function BillPaymentFormPage() {
               <FormField label="Amount" error={formErrors.amount?.message}>
                 <Input type="number" step="0.01" {...form.register("amount")} />
               </FormField>
+              {isDistributor ? (
+                <FormField label="Damage claim">
+                  <Input
+                    min="0"
+                    onChange={(event) => setDamageClaimAmount(event.target.value)}
+                    step="0.01"
+                    type="number"
+                    value={damageClaimAmount}
+                  />
+                </FormField>
+              ) : null}
             </FieldGrid>
             <FormField label="Notes">
               <Textarea {...form.register("notes")} placeholder="Internal payment notes" />
             </FormField>
           </FormSection>
 
-          <FormSection title="Bill allocation">
-            <AllocationEditor
-              allocations={allocations}
-              currencyCode={currencyCode}
-              documents={allocationDocuments}
-              settlementLabel="Payable"
-              onAllocationChange={(documentId, amount) => {
-                setAllocationError(null);
-                setAllocations((current) => ({ ...current, [documentId]: amount }));
-              }}
-            />
-          </FormSection>
+          {isDistributor ? (
+            <FormSection title="Automatic settlement">
+              <p className="text-sm text-muted-foreground">
+                This payment is applied to the oldest open bills first. Any extra amount stays as
+                vendor advance and settles the next issued bill.
+              </p>
+              {selectedVendor ? (
+                <p className="mt-3 text-sm">
+                  Current vendor balance:{" "}
+                  <span className="font-medium">
+                    {formatCurrency(selectedVendor.amountOwed ?? "0", currencyCode)}
+                  </span>
+                </p>
+              ) : null}
+              {selectedVendorId ? (
+                <p className="mt-2 text-sm">
+                  Damage in hand:{" "}
+                  <span className="font-medium">
+                    {formatCurrency(damageInHandQuery.data?.inHand ?? "0", currencyCode)}
+                  </span>
+                </p>
+              ) : null}
+            </FormSection>
+          ) : (
+            <FormSection title="Bill allocation">
+              <AllocationEditor
+                allocations={allocations}
+                currencyCode={currencyCode}
+                documents={allocationDocuments}
+                settlementLabel="Payable"
+                onAllocationChange={(documentId, amount) => {
+                  setAllocationError(null);
+                  setAllocations((current) => ({ ...current, [documentId]: amount }));
+                }}
+              />
+            </FormSection>
+          )}
         </div>
 
         <div className="space-y-4">
-          <AllocationSummaryCard
-            allocations={allocationDocuments
-              .filter((document) => parseMoney(allocations[document.id] ?? 0) > 0)
-              .map((document) => ({
-                documentId: document.id,
-                documentNumber: document.number,
-                amountDue: toMoneyString(document.amountDue),
-                allocatedAmount: toMoneyString(allocations[document.id] ?? 0),
-              }))}
-            currencyCode={currencyCode}
-            title="Allocation preview"
-            totalAmount={toMoneyString(watchedAmount)}
-            unappliedAmount={toMoneyString(unappliedPreview)}
-          />
+          {isDistributor ? null : (
+            <AllocationSummaryCard
+              allocations={allocationDocuments
+                .filter((document) => parseMoney(allocations[document.id] ?? 0) > 0)
+                .map((document) => ({
+                  documentId: document.id,
+                  documentNumber: document.number,
+                  amountDue: toMoneyString(document.amountDue),
+                  allocatedAmount: toMoneyString(allocations[document.id] ?? 0),
+                }))}
+              currencyCode={currencyCode}
+              title="Allocation preview"
+              totalAmount={toMoneyString(watchedAmount)}
+              unappliedAmount={toMoneyString(unappliedPreview)}
+            />
+          )}
           <div className="surface p-5">
             <p className="text-sm text-muted-foreground">Amount preview</p>
             <p className="mt-3 text-2xl font-semibold">

@@ -9,12 +9,13 @@ import {
   useLoadSheets,
 } from "@/features/load-sheets/hooks/use-load-sheets";
 import type { LoadSheet } from "@/features/load-sheets/types/load-sheet.types";
-import { canManageEntity, canViewEntity } from "@/features/permissions/utils/module-permissions";
+import { canManageEntity, canUsePermission, canViewEntity } from "@/features/permissions/utils/module-permissions";
 
 export function LoadSheetsPage() {
   const { companyId, company, permissions } = useActiveCompany();
   const canView = canViewEntity(permissions, "load_sheets");
   const canManage = canManageEntity(permissions, "load_sheets");
+  const canClose = canUsePermission(permissions, ["load_sheets.confirm"]);
   const listQuery = useLoadSheets(companyId);
   const downloadMutation = useDownloadLoadSheetExcel(companyId);
 
@@ -68,7 +69,12 @@ export function LoadSheetsPage() {
           <Button asChild size="sm" variant="ghost">
             <Link to={`/app/company/${companyId}/load-sheets/${row.id}`}>Open</Link>
           </Button>
-          {row.status === "CONFIRMED" ? (
+          {row.status === "CONFIRMED" && canClose ? (
+            <Button asChild size="sm">
+              <Link to={`/app/company/${companyId}/load-sheets/${row.id}/close`}>Close day</Link>
+            </Button>
+          ) : null}
+          {row.status === "CONFIRMED" || row.status === "CLOSED" ? (
             <Button
               isLoading={downloadMutation.isPending}
               onClick={() => downloadMutation.mutate(row.id)}

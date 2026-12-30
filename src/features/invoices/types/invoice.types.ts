@@ -118,6 +118,7 @@ export interface Invoice {
   taxRateDisplay?: string | null;
   amountPaid?: string | null;
   amountDue?: string | null;
+  damageDiscountAmount?: string | null;
   whtEnabled?: boolean | null;
   whtType?: "INCOME" | "SALES_TAX" | null;
   whtRate?: string | null;

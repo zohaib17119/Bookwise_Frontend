@@ -69,6 +69,7 @@ export function BillDetailPage() {
   const navigate = useNavigate();
   const { billId, companyId } = useParams();
   const { permissions, company } = useActiveCompany();
+  const isDistributor = Boolean(company?.isDistributor);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [issueOpen, setIssueOpen] = useState(false);
   const [receiveOpen, setReceiveOpen] = useState(false);
@@ -136,7 +137,7 @@ export function BillDetailPage() {
                 </Button>
               ) : null}
               <Button asChild variant="secondary">
-                <Link to={`/app/company/${companyId}/bill-payments/new?vendorId=${bill.vendorId}&billId=${bill.id}`}>Record payment</Link>
+                <Link to={`/app/company/${companyId}/bill-payments/new?vendorId=${bill.vendorId}${isDistributor ? "" : `&billId=${bill.id}`}`}>Record payment</Link>
               </Button>
               {canVoid ? (
                 <Button onClick={() => setVoidOpen(true)} variant="outline">Void</Button>

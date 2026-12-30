@@ -4,6 +4,7 @@ import {
   createBillPayment,
   getBillPayment,
   getBillPayments,
+  getVendorDamageInHand,
   unallocateBillPayment,
   updateBillPayment,
 } from "@/features/billPayments/api/bill-payments.api";
@@ -38,6 +39,14 @@ export function useBillPayment(companyId: string | undefined, paymentId: string 
     queryKey: ["companies", companyId, "bill-payments", paymentId],
     queryFn: () => getBillPayment(companyId!, paymentId!),
     enabled: Boolean(companyId && paymentId),
+  });
+}
+
+export function useVendorDamageInHand(companyId: string | undefined, vendorId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ["companies", companyId, "vendors", vendorId, "damage-in-hand"],
+    queryFn: () => getVendorDamageInHand(companyId!, vendorId!),
+    enabled: Boolean(companyId && vendorId && enabled),
   });
 }
 
